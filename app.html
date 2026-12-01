@@ -33,7 +33,6 @@
     }
     h1, h2, h3 { font-family: 'Outfit', sans-serif; }
 
-    /* Topbar */
     .topbar {
       position: sticky; top: 0; z-index: 40;
       background: rgba(253,251,250,0.92);
@@ -55,7 +54,6 @@
     .tab-panel.active { display: block; animation: fadeIn 0.2s ease; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
-    /* Cards & Forms */
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -84,6 +82,39 @@
     }
     input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
 
+    /* Selector múltiple de servicios */
+    .services-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .srv-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 11px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+      cursor: pointer;
+      transition: 0.15s;
+      margin: 0;
+    }
+    .srv-chip input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+    }
+    .srv-chip.selected {
+      border-color: var(--primary);
+      background: var(--secondary);
+    }
+    .srv-chip-info { line-height: 1.25; }
+    .srv-chip-name { display: block; font-size: 0.82rem; font-weight: 700; color: var(--text); }
+    .srv-chip-sub { display: block; font-size: 0.72rem; color: var(--muted); }
+
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
       padding: 11px 16px; border-radius: 12px; border: none;
@@ -93,10 +124,8 @@
     .btn-primary { background: var(--primary); color: #fff; width: 100%; margin-top: 14px; }
     .btn-primary:hover { background: var(--primary-dark); }
     .btn-wa { background: #E8F7F0; color: var(--success); padding: 8px 12px; font-size: 0.8rem; }
-    .btn-soft { background: var(--secondary); color: var(--primary-dark); padding: 8px 12px; font-size: 0.8rem; }
     .btn-danger { background: #FEE2E2; color: var(--danger); padding: 6px 10px; font-size: 0.76rem; }
 
-    /* List Items */
     .item {
       border: 1px solid var(--border); border-radius: 14px;
       padding: 13px; margin-bottom: 10px; background: #fff;
@@ -124,7 +153,6 @@
       padding: 2px 7px; border-radius: 999px; font-weight: 700;
     }
 
-    /* Bottom Navigation */
     .bottom-nav {
       position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
       background: #fff; border-top: 1px solid var(--border);
@@ -153,10 +181,6 @@
     }
     .empty { text-align: center; padding: 26px 12px; color: var(--muted); font-size: 0.9rem; }
     .hidden { display: none !important; }
-    .alert-box {
-      background: #FEE2E2; color: #991B1B; border: 1px solid #FECACA;
-      padding: 14px; border-radius: 14px; font-size: 0.86rem; margin-bottom: 14px;
-    }
   </style>
 </head>
 <body>
@@ -172,60 +196,82 @@
   <div id="toast" class="toast"></div>
 
   <main class="container">
-    <div id="configWarning" class="alert-box hidden">
-      ⚠️ <strong>Falta conectar tu llave de Supabase:</strong> abre <code>app.html</code> en GitHub y pega tu <code>SUPABASE_ANON_KEY</code> para guardar datos en la nube.
-    </div>
-
     <!-- TAB 1: AGENDA -->
     <section id="tab-agenda" class="tab-panel active">
       <div class="card">
-        <div class="card-title">
-          <span>🗓️ Nueva cita</span>
-          <input type="date" id="agendaFechaFiltro" style="width:auto;padding:6px 10px;font-size:0.82rem;" />
-        </div>
+        <div class="card-title"><span>🗓️ Nueva cita</span></div>
         <form id="formCita">
           <div class="grid-2">
             <div>
-              <label>Clienta</label>
-              <select id="citaClienta" required></select>
+              <label>Cliente</label>
+              <select id="citaCliente" required></select>
             </div>
             <div>
-              <label>Servicio</label>
-              <select id="citaServicio" required></select>
-            </div>
-          </div>
-          <div class="grid-2">
-            <div>
-              <label>Hora inicio</label>
-              <input type="time" id="citaHoraInicio" value="10:00" required />
-            </div>
-            <div>
-              <label>Hora fin (automática)</label>
-              <input type="time" id="citaHoraFin" readonly style="background:var(--bg);" />
+              <label>Fecha del servicio</label>
+              <input type="date" id="citaFecha" required />
             </div>
           </div>
+
           <div class="grid-2">
             <div>
-              <label>Precio servicio (COP)</label>
-              <input type="number" id="citaPrecio" min="0" step="1000" required />
+              <label>Hora</label>
+              <select id="citaHora" required>
+                <option value="06">06:00 AM</option>
+                <option value="07">07:00 AM</option>
+                <option value="08">08:00 AM</option>
+                <option value="09">09:00 AM</option>
+                <option value="10" selected>10:00 AM</option>
+                <option value="11">11:00 AM</option>
+                <option value="12">12:00 PM</option>
+                <option value="13">01:00 PM</option>
+                <option value="14">02:00 PM</option>
+                <option value="15">03:00 PM</option>
+                <option value="16">04:00 PM</option>
+                <option value="17">05:00 PM</option>
+                <option value="18">06:00 PM</option>
+                <option value="19">07:00 PM</option>
+                <option value="20">08:00 PM</option>
+                <option value="21">09:00 PM</option>
+                <option value="22">10:00 PM</option>
+              </select>
+            </div>
+            <div>
+              <label>Minutos</label>
+              <select id="citaMinuto" required>
+                <option value="00" selected>00</option>
+                <option value="15">15</option>
+                <option value="30">30</option>
+                <option value="45">45</option>
+              </select>
+            </div>
+          </div>
+
+          <label>Servicios (puedes elegir uno o varios)</label>
+          <div id="citaServiciosWrap" class="services-grid"></div>
+
+          <div class="grid-2">
+            <div>
+              <label>Precio total servicios (COP)</label>
+              <input type="number" id="citaPrecio" min="0" step="1000" value="0" required />
             </div>
             <div id="wrapDomicilio">
               <label>Domicilio (COP)</label>
               <input type="number" id="citaDomicilio" min="0" step="1000" value="0" />
             </div>
             <div id="wrapManicurista" class="hidden">
-              <label>Manicurista</label>
+              <label>Especialista / Manicurista</label>
               <select id="citaManicurista"></select>
             </div>
           </div>
+
           <button type="submit" class="btn btn-primary">+ Agendar cita</button>
         </form>
       </div>
 
       <div class="card">
         <div class="card-title">
-          <span>Citas del día</span>
-          <span id="citasCount" style="font-size:0.82rem;color:var(--muted);">0 citas</span>
+          <span>Citas del día (<span id="citasCount">0</span>)</span>
+          <input type="date" id="agendaFechaFiltro" style="width:auto;padding:6px 10px;font-size:0.82rem;" />
         </div>
         <div id="listaCitas"><div class="empty">Cargando agenda...</div></div>
       </div>
@@ -238,17 +284,17 @@
           <span>🔔 Radar de Retoques (15 a 21+ días)</span>
         </div>
         <p style="font-size:0.84rem;color:var(--muted);margin-bottom:14px;">
-          Clientas cuya última visita completada fue hace 15 días o más y aún no tienen nueva cita. Toca <strong>WhatsApp</strong> para invitarlas al mantenimiento.
+          Clientes cuya última visita completada fue hace 15 días o más y aún no tienen nueva cita. Toca <strong>WhatsApp</strong> para invitarlos al mantenimiento.
         </p>
         <div id="listaRadar"><div class="empty">Calculando radar...</div></div>
       </div>
     </section>
 
-    <!-- TAB 3: CLIENTAS -->
-    <section id="tab-clientas" class="tab-panel">
+    <!-- TAB 3: CLIENTES -->
+    <section id="tab-clientes" class="tab-panel">
       <div class="card">
-        <div class="card-title"><span>👩🏻 Nueva clienta</span></div>
-        <form id="formClienta">
+        <div class="card-title"><span>👤 Nuevo cliente</span></div>
+        <form id="formCliente">
           <div class="grid-2">
             <div>
               <label>Nombre completo</label>
@@ -265,13 +311,13 @@
           <input type="text" id="cliFav" placeholder="Ej. Semipermanente · Francés lechoso" />
           <label>Notas / Observaciones</label>
           <input type="text" id="cliNotas" placeholder="Ej. Prefiere lima almendra, sensible al torno" />
-          <button type="submit" class="btn btn-primary">Guardar clienta</button>
+          <button type="submit" class="btn btn-primary">Guardar cliente</button>
         </form>
       </div>
 
       <div class="card">
-        <div class="card-title"><span>Directorio de clientas</span></div>
-        <div id="listaClientas"></div>
+        <div class="card-title"><span>Directorio de clientes</span></div>
+        <div id="listaClientes"></div>
       </div>
     </section>
 
@@ -313,7 +359,7 @@
       </div>
 
       <div class="card hidden" id="cardLiquidacionManicuristas">
-        <div class="card-title"><span>💅 Liquidación por manicurista</span></div>
+        <div class="card-title"><span>💅 Liquidación por especialista</span></div>
         <div id="listaLiquidacion"></div>
       </div>
     </section>
@@ -328,7 +374,7 @@
           <label>Modo de trabajo</label>
           <select id="cfgModo">
             <option value="independiente">Independiente / A domicilio (sin comisiones)</option>
-            <option value="estudio">Estudio / Spa (con manicuristas y comisiones)</option>
+            <option value="estudio">Estudio / Spa (con equipo y comisiones)</option>
           </select>
           <button type="submit" class="btn btn-primary">Guardar configuración</button>
         </form>
@@ -337,16 +383,38 @@
       <div class="card">
         <div class="card-title"><span>✨ Servicios y duraciones</span></div>
         <form id="formServicio">
-          <label>Nombre del servicio</label>
-          <input type="text" id="srvNombre" placeholder="Ej. Press On con diseño" required />
+          <div class="grid-2">
+            <div>
+              <label>Categoría</label>
+              <select id="srvCategoria">
+                <option value="Manicure">Manicure</option>
+                <option value="Pedicure">Pedicure</option>
+                <option value="Cejas">Cejas</option>
+                <option value="Pestañas">Pestañas</option>
+                <option value="Otros">Otros</option>
+              </select>
+            </div>
+            <div>
+              <label>Detalle / Nombre</label>
+              <input type="text" id="srvNombre" placeholder="Ej. Semipermanente, Lifting..." required />
+            </div>
+          </div>
           <div class="grid-2">
             <div>
               <label>Duración (min)</label>
-              <input type="number" id="srvDuracion" value="60" min="15" step="15" required />
+              <select id="srvDuracion">
+                <option value="15">15 min</option>
+                <option value="30">30 min</option>
+                <option value="45">45 min</option>
+                <option value="60" selected>60 min (1h)</option>
+                <option value="75">75 min (1h 15m)</option>
+                <option value="90">90 min (1h 30m)</option>
+                <option value="120">120 min (2h)</option>
+              </select>
             </div>
             <div>
               <label>Precio (COP)</label>
-              <input type="number" id="srvPrecio" value="50000" min="0" step="1000" required />
+              <input type="number" id="srvPrecio" value="45000" min="0" step="1000" required />
             </div>
           </div>
           <div id="wrapSrvComision" class="hidden">
@@ -359,7 +427,7 @@
       </div>
 
       <div class="card hidden" id="cardManicuristas">
-        <div class="card-title"><span>💅 Equipo de manicuristas</span></div>
+        <div class="card-title"><span>💅 Equipo de trabajo</span></div>
         <form id="formManicurista">
           <div class="grid-2">
             <div>
@@ -371,7 +439,7 @@
               <input type="number" id="manComision" value="50" min="0" max="100" required />
             </div>
           </div>
-          <button type="submit" class="btn btn-primary">+ Agregar manicurista</button>
+          <button type="submit" class="btn btn-primary">+ Agregar especialista</button>
         </form>
         <div id="listaManicuristas" style="margin-top:14px;"></div>
       </div>
@@ -381,27 +449,24 @@
   <nav class="bottom-nav">
     <button class="nav-btn active" data-tab="agenda"><span class="ico">🗓️</span>Agenda</button>
     <button class="nav-btn" data-tab="radar"><span class="ico">🔔</span>Retoques<span id="radarDot" class="nav-dot">0</span></button>
-    <button class="nav-btn" data-tab="clientas"><span class="ico">👩🏻</span>Clientas</button>
+    <button class="nav-btn" data-tab="clientes"><span class="ico">👤</span>Clientes</button>
     <button class="nav-btn" data-tab="caja"><span class="ico">💰</span>Caja</button>
     <button class="nav-btn" data-tab="config"><span class="ico">⚙️</span>Ajustes</button>
   </nav>
 
   <script>
-    // =====================================================
-    // 1. CONEXIÓN A SUPABASE (pega tu ANON KEY aquí)
-    // =====================================================
     const SUPABASE_URL = "https://lkvpvaybrxmznahznsln.supabase.co";
-    const SUPABASE_ANON_KEY = "PEGA_AQUI_TU_ANON_KEY";
+    const SUPABASE_ANON_KEY = "sb_publishable_YMHx-XXLMzrqmguHuqqPwg_DWZ0LYdU";
 
     const params = new URLSearchParams(window.location.search);
     const NEGOCIO_SLUG = (params.get("negocio") || "demo").toLowerCase().trim();
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    let sb = null;
     let state = {
       negocio: { slug: NEGOCIO_SLUG, nombre: "NailsFlow", modo: "independiente" },
       servicios: [],
       manicuristas: [],
-      clientas: [],
+      clientes: [],
       citas: []
     };
 
@@ -427,7 +492,14 @@
       return `${nh}:${nm}`;
     }
 
-    // Navegación de pestañas
+    function format12h(hhmm) {
+      const [hStr, mStr] = hhmm.slice(0, 5).split(":");
+      let h = Number(hStr);
+      const ampm = h >= 12 ? "PM" : "AM";
+      h = h % 12 || 12;
+      return `${String(h).padStart(2, "0")}:${mStr} ${ampm}`;
+    }
+
     document.querySelectorAll(".nav-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
@@ -439,19 +511,13 @@
     });
 
     async function init() {
-      $("agendaFechaFiltro").value = todayISO();
-
-      if (!SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.includes("PEGA_AQUI")) {
-        $("configWarning").classList.remove("hidden");
-        return;
-      }
-
-      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      const hoy = todayISO();
+      $("citaFecha").value = hoy;
+      $("agendaFechaFiltro").value = hoy;
       await loadAll();
     }
 
     async function loadAll() {
-      // Cargar o crear negocio si entra con un slug nuevo
       let { data: neg } = await sb.from("nf_negocios").select("*").eq("slug", NEGOCIO_SLUG).maybeSingle();
       if (!neg) {
         const nombreAuto = NEGOCIO_SLUG === "demo" ? "NailsFlow Demo Studio" : NEGOCIO_SLUG.replace(/-/g, " ").toUpperCase();
@@ -462,23 +528,43 @@
       }
       state.negocio = neg;
 
-      const [srvRes, manRes, cliRes, citRes] = await Promise.all([
+      let [srvRes, manRes, cliRes, citRes] = await Promise.all([
         sb.from("nf_servicios").select("*").eq("negocio_slug", NEGOCIO_SLUG).eq("activo", true).order("nombre"),
         sb.from("nf_manicuristas").select("*").eq("negocio_slug", NEGOCIO_SLUG).eq("activa", true).order("nombre"),
         sb.from("nf_clientas").select("*").eq("negocio_slug", NEGOCIO_SLUG).order("nombre"),
         sb.from("nf_citas").select("*").eq("negocio_slug", NEGOCIO_SLUG).order("fecha", { ascending: true }).order("hora_inicio", { ascending: true })
       ]);
 
-      state.servicios = srvRes.data || [];
+      // Si el negocio es nuevo o le faltan categorías base (Manicure, Pedicure, Cejas, Pestañas, Otros), las precarga una sola vez
+      let servicios = srvRes.data || [];
+      const baseDefaults = [
+        { nombre: "Manicure · Semipermanente", duracion_min: 60, precio_cop: 45000, porcentaje_comision: 50 },
+        { nombre: "Pedicure · Spa", duracion_min: 45, precio_cop: 40000, porcentaje_comision: 50 },
+        { nombre: "Cejas · Diseño y Depilación", duracion_min: 30, precio_cop: 25000, porcentaje_comision: 50 },
+        { nombre: "Pestañas · Lifting / Pelo a Pelo", duracion_min: 60, precio_cop: 75000, porcentaje_comision: 50 },
+        { nombre: "Otros · Retiro / Decoración", duracion_min: 30, precio_cop: 20000, porcentaje_comision: 50 }
+      ];
+
+      if (servicios.length === 0) {
+        const toInsert = baseDefaults.map(s => ({ ...s, negocio_slug: NEGOCIO_SLUG }));
+        const { data: inserted } = await sb.from("nf_servicios").insert(toInsert).select();
+        if (inserted) servicios = inserted;
+      } else if (!servicios.some(s => s.nombre.toLowerCase().includes("cejas"))) {
+        const faltantes = baseDefaults.slice(2).map(s => ({ ...s, negocio_slug: NEGOCIO_SLUG }));
+        const { data: inserted } = await sb.from("nf_servicios").insert(faltantes).select();
+        if (inserted) servicios = [...servicios, ...inserted];
+      }
+
+      state.servicios = servicios;
       state.manicuristas = manRes.data || [];
-      state.clientas = cliRes.data || [];
+      state.clientes = cliRes.data || [];
       state.citas = citRes.data || [];
 
       applyModeUI();
       renderSelects();
       renderCitas();
       renderRadar();
-      renderClientas();
+      renderClientes();
       renderCaja();
       renderConfigLists();
     }
@@ -500,77 +586,109 @@
     }
 
     function renderSelects() {
-      $("citaClienta").innerHTML = state.clientas.length
-        ? state.clientas.map(c => `<option value="${c.id}">${c.nombre}</option>`).join("")
-        : `<option value="">Crea una clienta primero</option>`;
-
-      $("citaServicio").innerHTML = state.servicios.length
-        ? state.servicios.map(s => `<option value="${s.id}">${s.nombre} (${s.duracion_min}m · ${fmtCOP(s.precio_cop)})</option>`).join("")
-        : `<option value="">Crea un servicio en Ajustes</option>`;
+      $("citaCliente").innerHTML = state.clientes.length
+        ? state.clientes.map(c => `<option value="${c.id}">${c.nombre}</option>`).join("")
+        : `<option value="">Crea un cliente primero</option>`;
 
       $("citaManicurista").innerHTML = state.manicuristas.length
         ? state.manicuristas.map(m => `<option value="${m.id}">${m.nombre} (${m.comision_default}%)</option>`).join("")
-        : `<option value="">Sin manicurista</option>`;
+        : `<option value="">Sin especialista</option>`;
 
-      syncHoraYPrecio();
+      $("citaServiciosWrap").innerHTML = state.servicios.length
+        ? state.servicios.map(s => `
+            <label class="srv-chip" id="chip-${s.id}">
+              <input type="checkbox" name="srvCheck" value="${s.id}" onchange="onToggleServicio('${s.id}')" />
+              <span class="srv-chip-info">
+                <span class="srv-chip-name">${s.nombre}</span>
+                <span class="srv-chip-sub">${fmtCOP(s.precio_cop)}</span>
+              </span>
+            </label>
+          `).join("")
+        : `<div class="empty">Crea servicios en Ajustes</div>`;
     }
 
-    function syncHoraYPrecio() {
-      const srv = state.servicios.find(s => s.id === $("citaServicio").value);
-      if (srv) {
-        $("citaPrecio").value = srv.precio_cop;
-        $("citaHoraFin").value = addMinutes($("citaHoraInicio").value || "10:00", srv.duracion_min);
-      }
+    window.onToggleServicio = (id) => {
+      const chip = $("chip-" + id);
+      const cb = chip.querySelector("input");
+      chip.classList.toggle("selected", cb.checked);
+      const seleccionados = getSelectedServices();
+      const total = seleccionados.reduce((acc, s) => acc + Number(s.precio_cop || 0), 0);
+      $("citaPrecio").value = total;
+    };
+
+    function getSelectedServices() {
+      const ids = Array.from(document.querySelectorAll('input[name="srvCheck"]:checked')).map(cb => cb.value);
+      return state.servicios.filter(s => ids.includes(s.id));
     }
-    $("citaServicio").addEventListener("change", syncHoraYPrecio);
-    $("citaHoraInicio").addEventListener("change", syncHoraYPrecio);
+
     $("agendaFechaFiltro").addEventListener("change", renderCitas);
     $("cajaPeriodo").addEventListener("change", renderCaja);
 
-    // Agendar cita con validación de cruce
+    // Agendar cita (hora_fin se calcula por dentro sumando la duración de los servicios elegidos)
     $("formCita").addEventListener("submit", async e => {
       e.preventDefault();
-      if (!sb) return;
-      const fecha = $("agendaFechaFiltro").value;
-      const hIni = $("citaHoraInicio").value;
-      const hFin = $("citaHoraFin").value;
+      const seleccionados = getSelectedServices();
+      if (!seleccionados.length) {
+        toast("⚠️ Selecciona al menos un servicio");
+        return;
+      }
+
+      const fecha = $("citaFecha").value;
+      const hIni = `${$("citaHora").value}:${$("citaMinuto").value}`;
+      const duracionTotal = seleccionados.reduce((acc, s) => acc + Number(s.duracion_min || 30), 0);
+      const hFin = addMinutes(hIni, duracionTotal);
+
       const isEstudio = state.negocio.modo === "estudio";
       const manId = isEstudio ? ($("citaManicurista").value || null) : null;
-      const srv = state.servicios.find(s => s.id === $("citaServicio").value);
       const precio = Number($("citaPrecio").value || 0);
       const domicilio = isEstudio ? 0 : Number($("citaDomicilio").value || 0);
 
-      // Validar cruce de horarios
+      // Validación interna de cruce de horarios
       const cruce = state.citas.find(c =>
         c.fecha === fecha &&
         c.estado !== "Cancelada" &&
         c.estado !== "No asistió" &&
         (!isEstudio || c.manicurista_id === manId) &&
-        (hIni < c.hora_fin.slice(0,5) && hFin > c.hora_inicio.slice(0,5))
+        (hIni < c.hora_fin.slice(0, 5) && hFin > c.hora_inicio.slice(0, 5))
       );
       if (cruce) {
-        toast("⚠️ Ya existe una cita en ese horario");
+        toast(`⚠️ Cruce de horario: ocupado de ${format12h(cruce.hora_inicio)} a ${format12h(cruce.hora_fin)}`);
         return;
       }
 
       let comision = 0;
       if (isEstudio) {
         const man = state.manicuristas.find(m => m.id === manId);
-        const pct = srv?.porcentaje_comision || man?.comision_default || 0;
+        const pct = man?.comision_default || seleccionados[0]?.porcentaje_comision || 0;
         comision = Math.round(precio * (Number(pct) / 100));
       }
 
+      const nombresServicios = seleccionados.map(s => s.nombre).join(" + ");
+
       const { error } = await sb.from("nf_citas").insert({
         negocio_slug: NEGOCIO_SLUG,
-        fecha, hora_inicio: hIni, hora_fin: hFin,
-        clienta_id: $("citaClienta").value || null,
-        servicio_id: $("citaServicio").value || null,
+        fecha,
+        hora_inicio: hIni,
+        hora_fin: hFin,
+        clienta_id: $("citaCliente").value || null,
+        servicio_id: seleccionados[0].id,
         manicurista_id: manId,
-        precio, valor_domicilio: domicilio, comision_valor: comision,
-        estado: "Agendada"
+        precio,
+        valor_domicilio: domicilio,
+        comision_valor: comision,
+        estado: "Agendada",
+        notas: nombresServicios
       });
 
       if (error) { toast("Error al agendar"); return; }
+
+      $("agendaFechaFiltro").value = fecha;
+      document.querySelectorAll('input[name="srvCheck"]').forEach(cb => {
+        cb.checked = false;
+        cb.closest(".srv-chip").classList.remove("selected");
+      });
+      $("citaPrecio").value = 0;
+      $("citaDomicilio").value = 0;
       toast("✓ Cita agendada");
       await loadAll();
     });
@@ -578,7 +696,7 @@
     function renderCitas() {
       const fecha = $("agendaFechaFiltro").value;
       const delDia = state.citas.filter(c => c.fecha === fecha);
-      $("citasCount").textContent = `${delDia.length} cita${delDia.length === 1 ? "" : "s"}`;
+      $("citasCount").textContent = delDia.length;
 
       if (!delDia.length) {
         $("listaCitas").innerHTML = `<div class="empty">No hay citas para esta fecha.</div>`;
@@ -587,13 +705,14 @@
 
       const isEstudio = state.negocio.modo === "estudio";
       $("listaCitas").innerHTML = delDia.map(c => {
-        const cli = state.clientas.find(x => x.id === c.clienta_id);
+        const cli = state.clientes.find(x => x.id === c.clienta_id);
         const srv = state.servicios.find(x => x.id === c.servicio_id);
         const man = state.manicuristas.find(x => x.id === c.manicurista_id);
+        const detalleServicios = c.notas || srv?.nombre || "Servicio";
         const total = Number(c.precio) + Number(c.valor_domicilio || 0);
 
         const waMsg = encodeURIComponent(
-          `Hola ${cli?.nombre || ""} 💅 Te confirmamos tu cita en ${state.negocio.nombre} el ${c.fecha} a las ${c.hora_inicio.slice(0,5)} para ${srv?.nombre || "tu servicio"}. ¡Te esperamos!`
+          `Hola ${cli?.nombre || ""} ✨ Te confirmamos tu cita en ${state.negocio.nombre} el ${c.fecha} a las ${format12h(c.hora_inicio)} para: ${detalleServicios}. ¡Te esperamos!`
         );
         const waTel = (cli?.whatsapp || "").replace(/\D/g, "");
 
@@ -601,9 +720,9 @@
           <div class="item">
             <div class="item-top">
               <div>
-                <div class="item-time">${c.hora_inicio.slice(0,5)} – ${c.hora_fin.slice(0,5)} · ${cli?.nombre || "Clienta"}</div>
+                <div class="item-time">${format12h(c.hora_inicio)} · ${cli?.nombre || "Cliente"}</div>
                 <div class="item-meta">
-                  ${srv?.nombre || "Servicio"} · <strong>${fmtCOP(total)}</strong>
+                  ${detalleServicios} · <strong>${fmtCOP(total)}</strong>
                   ${c.valor_domicilio > 0 ? ` (inc. domicilio ${fmtCOP(c.valor_domicilio)})` : ""}
                   ${isEstudio && man ? `<br>💅 ${man.nombre} · Comisión: ${fmtCOP(c.comision_valor)}` : ""}
                   ${!isEstudio && cli?.direccion_barrio ? `<br>📍 ${cli.direccion_barrio}` : ""}
@@ -623,10 +742,10 @@
       }).join("");
     }
 
-    window.cambiarEstadoCita = async (id, clientaId, fecha, estado) => {
+    window.cambiarEstadoCita = async (id, clienteId, fecha, estado) => {
       await sb.from("nf_citas").update({ estado }).eq("id", id);
-      if (estado === "Completada" && clientaId) {
-        await sb.from("nf_clientas").update({ ultima_visita: fecha }).eq("id", clientaId);
+      if (estado === "Completada" && clienteId) {
+        await sb.from("nf_clientas").update({ ultima_visita: fecha }).eq("id", clienteId);
       }
       toast(`Estado: ${estado}`);
       await loadAll();
@@ -639,7 +758,6 @@
       await loadAll();
     };
 
-    // Radar de Retoques (15 días o más sin cita futura)
     function renderRadar() {
       const hoy = new Date(todayISO() + "T00:00:00");
       const futurasIds = new Set(
@@ -648,7 +766,7 @@
           .map(c => c.clienta_id)
       );
 
-      const alertas = state.clientas.map(cli => {
+      const alertas = state.clientes.map(cli => {
         if (!cli.ultima_visita || futurasIds.has(cli.id)) return null;
         const vis = new Date(cli.ultima_visita + "T00:00:00");
         const dias = Math.floor((hoy - vis) / 86400000);
@@ -664,14 +782,14 @@
       }
 
       if (!alertas.length) {
-        $("listaRadar").innerHTML = `<div class="empty">✨ Todas tus clientas están al día o ya tienen cita agendada.</div>`;
+        $("listaRadar").innerHTML = `<div class="empty">✨ Todos tus clientes están al día o ya tienen cita agendada.</div>`;
         return;
       }
 
       $("listaRadar").innerHTML = alertas.map(cli => {
         const waTel = (cli.whatsapp || "").replace(/\D/g, "");
         const msg = encodeURIComponent(
-          `Hola ${cli.nombre} ✨ Ya pasaron ${cli.dias} días desde tu última visita en ${state.negocio.nombre}. ¿Agendamos tu retoque esta semana para que tus uñas sigan divinas? 💅`
+          `Hola ${cli.nombre} ✨ Ya pasaron ${cli.dias} días desde tu última visita en ${state.negocio.nombre}. ¿Agendamos tu retoque esta semana? 💅`
         );
         return `
           <div class="radar-card">
@@ -684,10 +802,8 @@
       }).join("");
     }
 
-    // Clientas
-    $("formClienta").addEventListener("submit", async e => {
+    $("formCliente").addEventListener("submit", async e => {
       e.preventDefault();
-      if (!sb) return;
       const { error } = await sb.from("nf_clientas").insert({
         negocio_slug: NEGOCIO_SLUG,
         nombre: $("cliNombre").value.trim(),
@@ -696,18 +812,18 @@
         tecnica_color_fav: $("cliFav").value.trim(),
         notas: $("cliNotas").value.trim()
       });
-      if (error) { toast("Error al guardar clienta"); return; }
+      if (error) { toast("Error al guardar cliente"); return; }
       e.target.reset();
-      toast("✓ Clienta guardada");
+      toast("✓ Cliente guardado");
       await loadAll();
     });
 
-    function renderClientas() {
-      if (!state.clientas.length) {
-        $("listaClientas").innerHTML = `<div class="empty">Aún no tienes clientas registradas.</div>`;
+    function renderClientes() {
+      if (!state.clientes.length) {
+        $("listaClientes").innerHTML = `<div class="empty">Aún no tienes clientes registrados.</div>`;
         return;
       }
-      $("listaClientas").innerHTML = state.clientas.map(c => `
+      $("listaClientes").innerHTML = state.clientes.map(c => `
         <div class="item">
           <div class="item-top">
             <div>
@@ -725,7 +841,6 @@
       `).join("");
     }
 
-    // Caja y Comisiones
     function renderCaja() {
       const periodo = $("cajaPeriodo").value;
       const hoy = todayISO();
@@ -773,10 +888,8 @@
       }
     }
 
-    // Configuración: Negocio, Servicios y Manicuristas
     $("formNegocio").addEventListener("submit", async e => {
       e.preventDefault();
-      if (!sb) return;
       await sb.from("nf_negocios").update({
         nombre: $("cfgNombre").value.trim(),
         modo: $("cfgModo").value
@@ -787,10 +900,11 @@
 
     $("formServicio").addEventListener("submit", async e => {
       e.preventDefault();
-      if (!sb) return;
+      const cat = $("srvCategoria").value;
+      const nom = $("srvNombre").value.trim();
       await sb.from("nf_servicios").insert({
         negocio_slug: NEGOCIO_SLUG,
-        nombre: $("srvNombre").value.trim(),
+        nombre: `${cat} · ${nom}`,
         duracion_min: Number($("srvDuracion").value),
         precio_cop: Number($("srvPrecio").value),
         porcentaje_comision: Number($("srvComision").value || 0)
@@ -802,14 +916,13 @@
 
     $("formManicurista").addEventListener("submit", async e => {
       e.preventDefault();
-      if (!sb) return;
       await sb.from("nf_manicuristas").insert({
         negocio_slug: NEGOCIO_SLUG,
         nombre: $("manNombre").value.trim(),
         comision_default: Number($("manComision").value || 50)
       });
       e.target.reset();
-      toast("✓ Manicurista agregada");
+      toast("✓ Especialista agregada");
       await loadAll();
     });
 
@@ -821,7 +934,7 @@
 
     window.eliminarManicurista = async (id) => {
       await sb.from("nf_manicuristas").update({ activa: false }).eq("id", id);
-      toast("Manicurista eliminada");
+      toast("Especialista eliminada");
       await loadAll();
     };
 
