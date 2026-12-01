@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NailsFlow — Estudio Automático de Videos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #C85A7C;
+      --primary-dark: #A94565;
+      --secondary: #F7E8EE;
+      --bg: #FDFBFA;
+      --text: #231F20;
+      --muted: #6E6568;
+      --success: #1F9D6B;
+      --border: #EFE2E7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px 16px 48px;
+    }
+    .layout {
+      max-width: 980px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 370px;
+      gap: 28px;
+      align-items: start;
+    }
+    h1, h2 { font-family: 'Outfit', sans-serif; }
+    .panel {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 24px;
+      box-shadow: 0 12px 32px rgba(200,90,124,0.07);
+    }
+    .badge {
+      display: inline-block;
+      background: var(--secondary);
+      color: var(--primary-dark);
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    p.sub { color: var(--muted); font-size: 0.92rem; margin: 8px 0 20px; line-height: 1.5; }
+
+    .mode-grid { display: grid; gap: 10px; margin-bottom: 20px; }
+    .mode-card {
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: 0.15s;
+      background: #fff;
+      text-align: left;
+      font-family: inherit;
+    }
+    .mode-card:hover { border-color: #E09BB0; }
+    .mode-card.active {
+      border-color: var(--primary);
+      background: var(--secondary);
+    }
+    .mode-card strong { display: block; font-size: 0.98rem; color: var(--text); }
+    .mode-card span { font-size: 0.82rem; color: var(--muted); }
+
+    .controls { display: grid; gap: 10px; }
+    .btn {
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: 14px;
+      border: none;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: 0.15s;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-record {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(200,90,124,0.28);
+    }
+    .btn-record:hover:not(:disabled) { background: var(--primary-dark); }
+    .btn-preview {
+      background: var(--secondary);
+      color: var(--primary-dark);
+    }
+    .btn-all {
+      background: var(--text);
+      color: #fff;
+    }
+
+    .status-box {
+      margin-top: 16px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 0.85rem;
+    }
+    .bar-bg {
+      height: 8px;
+      background: #EFE2E7;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      transition: width 0.1s linear;
+    }
+
+    .stage-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    canvas {
+      width: 340px;
+      height: 604px;
+      border-radius: 26px;
+      box-shadow: 0 22px 50px rgba(35,31,32,0.16);
+      border: 3px solid #fff;
+      background: #FDFBFA;
+    }
+    .note {
+      margin-top: 12px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.45;
+    }
+    @media (max-width: 820px) {
+      .layout { grid-template-columns: 1fr; }
+      .stage-wrap { order: -1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <div class="panel">
+      <span class="badge">🎬 Estudio Automático 9:16</span>
+      <h1>Videos NailsFlow</h1>
+      <p class="sub">Selecciona el video y haz clic en <strong>Grabar y Descargar</strong>. La animación corre sola de principio a fin y guarda el archivo <code>.webm</code> automáticamente en tu computador.</p>
+
+      <div class="mode-grid">
+        <button class="mode-card active" data-mode="independiente">
+          <strong>🏡 1. Independiente / Domicilio (20 seg)</strong>
+          <span>Agenda rápida, varios servicios, valor de domicilio, Radar 15+ días y caja 100% libre sin comisiones.</span>
+        </button>
+        <button class="mode-card" data-mode="spa">
+          <strong>💅 2. Estudio / Spa de Belleza (20 seg)</strong>
+          <span>Especialistas sin cruces de horario, Manicure/Pedicure/Cejas/Pestañas y liquidación automática de comisiones.</span>
+        </button>
+        <button class="mode-card" data-mode="cliente">
+          <strong>✨ 3. Experiencia Cliente (19 seg)</strong>
+          <span>Confirmación puntual por WhatsApp, recordatorio de retoque a los 18 días y atención sin esperas.</span>
+        </button>
+      </div>
+
+      <div class="controls">
+        <button id="btnRecord" class="btn btn-record">🔴 Grabar y Descargar Video Seleccionado</button>
+        <button id="btnPreview" class="btn btn-preview">▶ Solo Ver Preview (sin descargar)</button>
+        <button id="btnRecordAll" class="btn btn-all">⚡ Grabar y Descargar los 3 Videos Seguidos</button>
+      </div>
+
+      <div class="status-box">
+        <div id="statusText">Listo para grabar. Resolución de salida: 720×1280 (Vertical 9:16).</div>
+        <div class="bar-bg"><div id="barFill" class="bar-fill"></div></div>
+      </div>
+    </div>
+
+    <div class="stage-wrap">
+      <canvas id="stage" width="720" height="1280"></canvas>
+      <p class="note">
+        El video se descarga en formato <strong>.webm</strong> (compatible con CapCut, Canva y TikTok).<br/>
+        En CapCut puedes agregarle voz en off o música y exportar en MP4 si lo necesitas.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("stage");
+    const ctx = canvas.getContext("2d");
+    const W = 720, H = 1280;
+
+    const COLORS = {
+      primary: "#C85A7C",
+      primaryDark: "#A94565",
+      secondary: "#F7E8EE",
+      bg: "#FDFBFA",
+      white: "#FFFFFF",
+      text: "#231F20",
+      muted: "#6E6568",
+      success: "#1F9D6B",
+      successSoft: "#E8F7F0",
+      warning: "#D97706",
+      warningSoft: "#FFFBEB",
+      border: "#EFE2E7",
+      waHeader: "#075E54",
+      waBg: "#ECE5DD",
+      waIn: "#FFFFFF",
+      waOut: "#DCF8C6"
+    };
+
+    const DURATIONS = {
+      independiente: 20,
+      spa: 20,
+      cliente: 19
+    };
+
+    let currentMode = "independiente";
+    let isRunning = false;
+    let audioCtx = null;
+    let audioDest = null;
+    let lastCueIndex = -1;
+
+    document.querySelectorAll(".mode-card").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (isRunning) return;
+        document.querySelectorAll(".mode-card").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentMode = btn.dataset.mode;
+        drawFrame(currentMode, 0.1);
+      });
+    });
+
+    // Helper: rectángulo redondeado
+    function rrect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function fillRound(x, y, w, h, r, fill, stroke = null, lw = 2) {
+      rrect(x, y, w, h, r);
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+    }
+
+    function wrapText(text, x, y, maxW, lineH, align = "center") {
+      ctx.textAlign = align;
+      const words = text.split(" ");
+      let line = "";
+      let cy = y;
+      for (let i = 0; i < words.length; i++) {
+        const test = line + words[i] + " ";
+        if (ctx.measureText(test).width > maxW && i > 0) {
+          ctx.fillText(line.trim(), x, cy);
+          line = words[i] + " ";
+          cy += lineH;
+        } else {
+          line = test;
+        }
+      }
+      ctx.fillText(line.trim(), x, cy);
+      return cy;
+    }
+
+    function easeOut(x) {
+      const c = Math.max(0, Math.min(1, x));
+      return 1 - Math.pow(1 - c, 3);
+    }
+
+    // Sonidos suaves generados en tiempo real (se graban dentro del video)
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        audioDest = audioCtx.createMediaStreamDestination();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    }
+
+    function playChime(freq = 587, dur = 0.14, type = "sine") {
+      if (!audioCtx || !audioDest) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.09, audioCtx.currentTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      gain.connect(audioDest);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur + 0.02);
+    }
+
+    // Fondo y cabecera general del video
+    function drawBackdrop(tagLabel, headline, subtitle) {
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, "#FDFBFA");
+      grad.addColorStop(0.55, "#FAF1F5");
+      grad.addColorStop(1, "#F7E8EE");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Círculos decorativos suaves
+      ctx.fillStyle = "rgba(200,90,124,0.07)";
+      ctx.beginPath(); ctx.arc(640, 140, 170, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(80, 1140, 200, 0, Math.PI * 2); ctx.fill();
+
+      // Etiqueta superior
+      fillRound(W / 2 - 170, 52, 340, 44, 22, COLORS.secondary, "#EBCAD6", 2);
+      ctx.fillStyle = COLORS.primaryDark;
+      ctx.font = "700 20px 'Plus Jakarta Sans', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(tagLabel, W / 2, 81);
+
+      // Titular superior
+      ctx.fillStyle = COLORS.text;
+      ctx.font = "800 40px 'Outfit', sans-serif";
+      wrapText(headline, W / 2, 146, 620, 46, "center");
+
+      // Subtítulo inferior estilo Reels/TikTok
+      if (subtitle) {
+        fillRound(44, 1142, W - 88, 92, 22, "rgba(35,31,32,0.92)");
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = "600 24px 'Plus Jakarta Sans', sans-serif";
+        wrapText(subtitle, W / 2, 1181, W - 130, 32, "center");
+      }
+    }
+
+    // Marco de celular estilizado
+    function drawPhoneFrame(bizName, pillText, activeTab = 0, radarCount = 0) {
+      const px = 68, py = 246, pw = 584, ph = 860;
+      ctx.save();
+      ctx.shadowColor = "rgba(35,31,32,0.14)";
+      ctx.shadowBlur = 34;
+      ctx.shadowOffsetY = 14;
+      fillRound(px, py, pw, ph, 46, "#231F20");
+      ctx.restore();
+
+      // Pantalla interior
+      fillRound(px + 12, py + 12, pw - 24, ph - 24, 36, COLORS.bg);
+
+      // Topbar de la App
+      ctx.save();
+      rrect(px + 12, py + 12, pw - 24, ph - 24, 36);
+      ctx.clip();
+
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(px + 12, py + 12, pw - 24, 78);
+      ctx.fillStyle = COLORS.border;
+      ctx.fillRect(px + 12, py + 90, pw - 24, 2);
+
+      // Punto y nombre
+      ctx.fillStyle = COLORS.primary;
+      ctx.beginPath(); ctx.arc(px + 42, py + 54, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = COLORS.text;
+      ctx.font = "800 24px 'Outfit', sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(bizName, px + 58, py + 62);
+
+      // Pill de modo
+      fillRound(px + pw - 230, py + 36, 198, 34, 17, COLORS.secondary);
+      ctx.fillStyle = COLORS.primaryDark;
+      ctx.font = "700 15px 'Plus Jakarta Sans', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(pillText, px + pw - 131, py + 58);
+
+      // Barra inferior de pestañas
+      const navY = py + ph - 88;
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(px + 12, navY, pw - 24, 76);
+      ctx.fillStyle = COLORS.border;
+      ctx.fillRect(px + 12, navY, pw - 24, 2);
+
+      const tabs = ["🗓️ Agenda", "🔔 Retoques", "👤 Clientes", "💰 Caja", "⚙️ Ajustes"];
+      const tabW = (pw - 24) / 5;
+      tabs.forEach((label, i) => {
+        const cx = px + 12 + tabW * i + tabW / 2;
+        ctx.fillStyle = i === activeTab ? COLORS.primary : COLORS.muted;
+        ctx.font = (i === activeTab ? "700" : "600") + " 14px 'Plus Jakarta Sans', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(label, cx, navY + 46);
+        if (i === 1 && radarCount > 0) {
+          fillRound(cx + 18, navY + 14, 24, 20, 10, COLORS.warning);
+          ctx.fillStyle = "#fff";
+          ctx.font = "800 12px 'Plus Jakarta Sans', sans-serif";
+          ctx.fillText(String(radarCount), cx + 30, navY + 28);
+        }
+      });
+
+      ctx.restore();
+      return { sx: px + 28, sy: py + 106, sw: pw - 56, sh: ph - 208 };
+    }
+
+    function drawTapIndicator(x, y, progress) {
+      if (progress < 0 || progress > 1) return;
+      const r = 14 + progress * 28;
+      ctx.save();
+      ctx.strokeStyle = `rgba(200,90,124,${1 - progress})`;
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = `rgba(200,90,124,${0.35 * (1 - progress)})`;
+      ctx.beginPath(); ctx.arc(x, y, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    function drawFinalCTA(badge, title, cta) {
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, "#C85A7C");
+      grad.addColorStop(1, "#9B3A59");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = "rgba(255,255,255,0.08)";
+      ctx.beginPath(); ctx.arc(620, 200, 220, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(90, 1080, 240, 0, Math.PI * 2); ctx.fill();
+
+      fillRound(W / 2 - 150, 240, 300, 48, 24, "rgba(255,255,255,0.18)");
+      ctx.fillStyle = "#fff";
+      ctx.font = "700 20px 'Plus Jakarta Sans', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(badge, W / 2, 271);
+
+      ctx.font = "800 84px 'Outfit', sans-serif";
+      ctx.fillText("NailsFlow", W / 2, 410);
+
+      ctx.font = "600 32px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillStyle = "#FBEAF0";
+      wrapText(title, W / 2, 495, 580, 44, "center");
+
+      // Tarjeta de precios
+      fillRound(90, 620, W - 180, 230, 30, "#FFFFFF");
+      ctx.fillStyle = COLORS.muted;
+      ctx.font = "700 22px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillText("Plan Mensual", W / 2, 672);
+      ctx.fillStyle = COLORS.text;
+      ctx.font = "800 50px 'Outfit', sans-serif";
+      ctx.fillText("$40.000 COP / mes", W / 2, 732);
+      ctx.fillStyle = COLORS.primary;
+      ctx.font = "700 24px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillText("Trimestral: $105.000 (Ahorras $15.000)", W / 2, 795);
+
+      // Botón CTA
+      fillRound(130, 910, W - 260, 88, 44, "#231F20");
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "800 30px 'Outfit', sans-serif";
+      ctx.fillText(cta, W / 2, 965);
+
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.font = "600 20px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillText("Funciona directo en tu celular · Sin instalar nada", W / 2, 1055);
+    }
+
+    // =====================================================
+    // VIDEO 1: INDEPENDIENTE / DOMICILIO
+    // =====================================================
+    function renderIndependiente(t) {
+      if (t < 4) {
+        drawBackdrop("🏡 MODO INDEPENDIENTE / DOMICILIO", "¿Sigues anotando citas en cuadernos o chats?", "Organiza tu agenda y domicilios en segundos desde tu celular.");
+        const { sx, sy, sw } = drawPhoneFrame("NailsFlow", "Independiente", 0, 2);
+        const p = easeOut(t / 1.2);
+        ctx.save(); ctx.globalAlpha = p;
+        fillRound(sx, sy + 20, sw, 145, 22, "#FEE2E2", "#FECACA", 2);
+        ctx.fillStyle = "#991B1B"; ctx.font = "800 24px 'Outfit', sans-serif"; ctx.textAlign = "left";
+        ctx.fillText("✕ Sin orden:", sx + 22, sy + 64);
+        ctx.font = "500 20px 'Plus Jakarta Sans', sans-serif";
+        ctx.fillText("• Citas cruzadas y direcciones perdidas", sx + 22, sy + 102);
+        ctx.fillText("• Clientes que olvidan su retoque", sx + 22, sy + 134);
+
+        fillRound(sx, sy + 195, sw, 210, 22, "#FFFFFF", COLORS.primary, 2.5);
+        ctx.fillStyle = COLORS.primary; ctx.font = "800 26px 'Outfit', sans-serif";
+        ctx.fillText("✓ Con NailsFlow:", sx + 22, sy + 242);
+        ctx.fillStyle = COLORS.text; ctx.font = "600 20px 'Plus Jakarta Sans', sans-serif";
+        ctx.fillText("• Eliges fecha, hora y varios servicios", sx + 22, sy + 284);
+        ctx.fillText("• Sumas el valor del domicilio aparte", sx + 22, sy + 320);
+        ctx.fillText("• 0% comisiones: todo va a tu caja", sx + 22, sy + 356);
+        ctx.restore();
+      } else if (t < 10) {
+        const lt = t - 4;
+        drawBackdrop("🏡 MODO INDEPENDIENTE / DOMICILIO", "Agenda varios servicios y suma el domicilio", "La duración se calcula por dentro para evitar cruces de horario.");
+        const { sx, sy, sw } = drawPhoneFrame("Estudio Laura Nails", "Independiente", 0, 2);
+
+        fillRound(sx, sy + 10, sw, 595, 22, "#FFFFFF", COLORS.border, 2);
+        ctx.fillStyle = COLORS.text; ctx.font = "800 23px 'Outfit', sans-serif"; ctx.textAlign = "left";
+        ctx.fillText("🗓️ Nueva cita", sx + 20, sy + 48);
+
+        // Campos simulados
+        const drawField = (lbl, val, x, y, w) => {
+          ctx.fillStyle = COLORS.muted; ctx.font = "700 15px 'Plus Jakarta Sans', sans-serif";
+          ctx.fillText(lbl, x, y);
+          fillRound(x, y + 8, w, 46, 12, COLORS.bg, COLORS.border, 1.5);
+          ctx.fillStyle = COLORS.text; ctx.font = "600 18px 'Plus Jakarta Sans', sans-serif";
+          ctx.fillText(val, x + 14, y + 38);
+        };
+        drawField("Cliente", "Laura Gómez", sx + 20, sy + 82, 235);
+        drawField("Fecha del servicio", "15 / 12 / 2026", sx + 270, sy + 82, 235);
+        drawField("Hora", "10:00 AM", sx + 20, sy + 162, 235);
+        drawField("Minutos (de 15 en 15)", "15", sx + 270, sy + 162, 235);
+
+        // Chips de servicios
+        ctx.fillStyle = COLORS.muted; ctx.font = "700 15px 'Plus Jakarta Sans', sans-serif";
+        ctx.fillText("Servicios (selección múltiple)", sx + 20, sy + 246);
+        const s1 = lt > 1.2, s2 = lt > 2.4;
+        const chips = [
+          { n: "Manicure", p: "$45.000", on: s1 },
+          { n: "Pedicure", p: "$40.000", on: false },
+          { n: "Cejas", p: "$25.000", on: s2 },
+          { n: "Pestañas", p: "$75.000", on: false }
+        ];
+        chips.forEach((c, idx) => {
+          const cx = sx + 20 + (idx % 2) * 248;
+          const cy = sy + 258 + Math.floor(idx / 2) * 74;
+          fillRound(cx, cy, 236, 62, 14, c.on ? COLORS.secondary : "#fff", c.on ? COLORS.primary : COLORS.border, 2);
+          ctx.fillStyle = c.on ? COLORS.primaryDark : COLORS.text;
+          ctx.font = "700 18px 'Plus Jakarta Sans', sans-serif";
+          ctx.fillText((c.on ? "☑ " : "☐ ") + c.n, cx + 14, cy + 28);
+          ctx.fillStyle = COLORS.muted; ctx.font = "600 15px 'Plus Jakarta Sans', sans-serif";
+          ctx.fillText(c.p, cx + 14, cy + 50);
+        });
+
+        const totalSrv = (s1 ? 45000 : 0) + (s2 ? 25000 : 0);
+        const domVal = lt > 3.5 ? "$10.000" : "$0";
+        drawField("Total servicios", "$" + totalSrv.toLocaleString("es-CO"), sx + 20, sy + 426, 235);
+        drawField("Domicilio (COP)", domVal, sx + 270, sy + 426, 235);
+
+        const clicked = lt > 4.6;
+        fillRound(sx + 20, sy + 516, sw - 40, 56, 16, clicked ? COLORS.success : COLORS.primary);
+        ctx.fillStyle = "#fff"; ctx.font = "800 20px 'Plus Jakarta Sans', sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(clicked ? "✓ ¡Cita agendada sin cruces!" : "+ Agendar cita", sx + sw / 2, sy + 551);
+
+        if (lt > 1.0 && lt < 1.8) drawTapIndicator(sx + 130, sy + 290, (lt - 1.0) / 0.8);
+        if (lt > 2.2 && lt < 3.0) drawTapIndicator(sx + 130, sy + 365, (lt - 2.2) / 0.8);
+        if (lt > 4.4 && lt < 5.2) drawTapIndicator(sx + sw / 2, sy + 544, (lt - 4.4) / 0.8);
+      } else if (t < 14.5) {
+        const lt = t - 10;
+        drawBackdrop("🔔 RADAR DE RETOQUES (15+ DÍAS)", "Recupera clientes por WhatsApp en 1 clic", "La app te avisa quién lleva más de 15 días sin volver.");
+        const { sx, sy, sw } = drawPhoneFrame("Estudio Laura Nails", "Independiente", 1, 2);
+
+        fillRound(sx, sy + 12, sw, 260, 22, "#FFFFFF", COLORS.border, 2);
+        ctx.fillStyle = COLORS.text; ctx.font = "800 22px 'Outfit', sans-serif"; ctx.textAlign = "left";
+        ctx.fillText("🔔 Clientes listos para retoque", sx + 20, sy + 52);
+
+        // Alerta 1
+        fillRound(sx + 16, sy + 76, sw - 32, 84, 16, COLORS.warningSoft, "#FDE68A", 2);
+        ctx.fillStyle = COLORS.text; ctx.font = "700 20px 'Plus Jakarta Sans', sans-serif";
+        ctx.fillText("Laura Gómez", sx + 32, sy + 108);
+        fillRound(sx + 178, sy + 88, 86, 26, 13, COLORS.warning);
+        ctx.fillStyle = "#fff"; ctx.font = "800 14px 'Plus Jakarta Sans', sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("18 días", sx + 221, sy + 106);
+        ctx.textAlign = "left"; ctx.fillStyle = COLORS.muted; ctx.font = "500 15px 'Plus Jakarta Sans', sans-serif";
+        ctx.fillText("📍 Chapinero Alto · Francés lechoso", sx + 32, sy + 138);
+        fillRound(sx + sw - 154, sy + 96, 124, 42, 12, COLORS.successSoft);
+        ctx.fillStyle = COLORS.success; ctx.font = "800 16px 'Plus Jakarta Sans', sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("💬 Escribir", sx + sw - 92, sy + 122);
+
+        // Alerta 2
+        fillRound(sx + 16, sy + 172, sw - 32, 78, 16, COLORS.warningSoft, "#FDE68A", 2);
+        ctx.textAlign = "left"; ctx.fillStyle = COLORS.text; ctx.font = "700 20px 'Plus Jakarta Sans', sans-serif";
+        ctx.fillText("Sofía Martínez", sx + 32, sy + 204);
+        ctx.fillStyle = COLORS.muted; ctx.font = "500 15px 'Plus Jakarta Sans', sans-serif";
+        ctx.fillText("16 días · 📍 Cedritos · Acrílico nude", sx + 32, sy + 232);
+
+        if (lt > 1.2 && lt < 2.0) drawTapIndicator(sx + sw - 92, sy + 117, (lt - 1.2) / 0.8);
+
+        if (lt > 1.8) {
+          const p = easeOut((lt - 1.8) / 0.6);
+          ctx.save(); ctx.globalAlpha = p;
+          fillRound(sx, sy + 296, sw, 210, 22, COLORS.waBg, "#D1D5DB", 2);
+          fillRound(sx, sy + 296, sw, 52, 22, COLORS.waHeader);
+          ctx.fillStyle = "#fff"; ctx.font = "700 19px 'Plus Jakarta Sans', sans-serif"; ctx.textAlign = "left";
+          ctx.fillText("💬 WhatsApp · Mensaje prellenado", sx + 20, sy + 329);
+          fillRound(sx + 24, sy + 368, sw - 48, 114, 16, COLORS.waOut);
+          ctx.fillStyle = COLORS.text; ctx.font = "500 18px 'Plus Jakarta Sans', sans-serif";
+          wrapText("Hola Laura ✨ Ya pasaron 18 días desde tu última visita. ¿Agendamos tu retoque esta semana? 💅", sx + 42, sy + 398, sw - 84, 26, "left");
+          ctx.restore();
+        }
+      } else if (t < 17.5) {
+        const lt = t - 14.5;
+        const k = easeOut(lt / 1.2);
+        drawBackdrop("💰 CAJA 100% TUYA", "Claridad total de tus ganancias en COP", "Sin comisiones: ves tus servicios, domicilios y ganancia neta.");
+        const { sx, sy, sw } = drawPhoneFrame("Estudio Laura Nails", "Independiente", 3, 2);
+
+        fillRound(sx, sy + 14, sw, 410, 22, "#FFFFFF", COLORS.border, 2);
+        ctx.fillStyle = COLORS.text; ctx.font = "800 24px 'Outfit', sans-serif"; ctx.textAlign = "left";
+        ctx.fillText("💰 Resumen de caja (Este mes)", sx + 22, sy + 56);
+
+        const v1 = Math.round(1850000 * k);
+        const v2 = Math.round(240000 * k);
+        const drawKpi = (lbl, val, x, y, w, col) => {
+          fillRound(x, y, w, 126, 18, COLORS.bg, COLORS.border, 1.5);
+          ctx.fillStyle = COLORS.muted; ctx.font = "600 16px 'Plus Jakarta Sans', sans-serif"; ctx.textAlign = "left";
+          ctx.fillText(lbl, x + 18, y + 38);
+          ctx.fillStyle = col; ctx.font = "800 32px 'Outfit', sans-serif";
+          ctx.fillText(val, x + 18, y + 90);
+        };
+        drawKpi("Total facturado", "$" + v1.toLocaleString("es-CO"), sx + 20, sy + 86, 236, COLORS.text);
+        drawKpi("Ganancia neta (100%)", "$" + v1.toLocaleString("es-CO"), sx + 270, sy + 86, 236, COLORS.success);
+        drawKpi("Recaudado domicilios", "$" + v2.toLocaleString("es-CO"), sx + 20, sy + 230, 236, COLORS.primary);
+        drawKpi("Citas completadas", String(Math.round(34 * k)), sx + 270, sy + 230, 236, COLORS.text);
+      } else {
+        drawFinalCTA("🏡 INDEPENDIENTE / DOMICILIO", "Tu agenda, tus retoques y tus ganancias en un solo lugar.", "Prueba la Demo Gratis 👆");
+      }
+    }
+
+    // =====================================================
+    // VIDEO 2: ESTUDIO / SPA DE BELLEZA
+    // =====================================================
+    function renderSpa(t) {
+      if (t < 4) {
+        drawBackdrop("💅 MODO ESTUDIO / SPA", "¿Cruces de horario y comisiones a mano?", "Organiza a todo tu equipo de manicure, pedicure, cejas y pestañas.");
+        const { sx, sy, sw } = drawPhoneFrame("Glam Nails Spa", "Modo Estudio", 0, 3);
+        const p = easeOut(t / 1.2);
+        ctx.save(); ctx.globalAlpha = p;
+        const citas = [
+          { h: "09:00 AM · Sofía M.", d: "Manicure + Pedicure · 💅 Camila · $85.000", st: "Completada" },
+          { h: "10:30 AM · Daniela T.", d: "Pestañas Lifting · 💅 Valentina · $75.000", st: "Confirmada" },
+          { h: "02:00 PM · Carolina R.", d: "Cejas + Manicure · 💅 Camila · $70.000", st: "Agendada" }
+        ];
+        citas.forEach((c, i) => {
+          const cy = sy + 24 + i * 155;
+          fillRound(sx, cy, sw, 136, 20, "#FFFFFF", COLORS.border, 2);
+          ctx.textAlign = "left";
+          ctx.fillStyle = COLORS.primary; ctx.font = "800 22px 'Outfit', sans-serif";
+          ctx.fillText(c.h, sx + 20, cy + 40);
+          ctx.fillStyle = COLORS.muted; ctx.font = "600 17px 'Plus Jakarta Sans', sans-serif";
+          ctx.fillText(c.d, sx + 20, cy + 74);
+          fillRound(sx + 20, cy + 90, 135, 30, 10, c.st === "Completada" ? COLORS.successSoft : COLORS.secondary);
+          ctx.fillStyle = c.st === "Completada" ? COLORS.success : COLORS.primaryDark;
+          ctx.font = "700 14px 'Plus Jakarta Sans', sans-serif"; ctx.textAlign = "center";
+          ctx.fillText(c.st, sx + 87, cy + 110);
+        });
+        ctx.restore();
+      } else if (t < 10) {
+        const lt = t - 4;
+        drawBackdrop("💅 MODO ESTUDIO / SPA", "Agenda por especialista sin cruces de horario", "Calcula la duración automáticamente según los servicios elegidos.");
+        const { sx, sy, sw } = drawPhoneFrame("Glam Nails Spa", "Modo Estudio", 0, 3);
+
+        fillRound(sx, sy + 12, sw, 560, 22, "#FFFFFF", COLORS.border, 2);
+        ctx.textAlign = "left"; ctx.fillStyle = COLORS.text; ctx.font = "800 23px 'Outfit', sans-serif";
+        ctx.fillText("🗓️ Agendar en Estudio", sx + 20, sy + 52);
+
+        const drawBox = (lbl, val, x, y, w) => {
+          ctx.fillStyle = COLORS.muted; ctx.font = "700 15px 'Plus Jakarta Sans', sans-serif";
+          ctx.fillText(lbl, x, y);
+          fillRound(x, y + 8, w, 46, 12, COLORS.bg, COLORS.border, 1.5);
+          ctx.fillStyle = COLORS.text; ctx.font = "600 18px 'Plus Jakarta Sans', sans-serif";
+          ctx.fillText(val, x + 14, y + 38);
+        };
+        drawBox("Cliente", "Valentina Ruiz", sx + 20, sy + 86, 236);
+        drawBox("Especialista", "Camila Rojas (50%)", sx + 270, sy + 86, 236);
+        drawBox("Fecha", "15 / 12 / 2026", sx + 20, sy + 168, 236);
+        drawBox("Hora (de 15 en 15)", "02:30 PM", sx + 270, sy + 168, 236);
+
+        const m1 = lt > 1.1, m2 = lt > 2.3;
+        fillRound(sx + 20, sy + 260, 236, 64, 14, m1 ? COLORS.secondary : "#fff", m1 ? COLORS.primary : COLORS.border, 2);
+        ctx.fillStyle = COLORS.text; ctx.font = "700 18px 'Plus Jakarta Sans', sans-serif";
+        ctx.fillText((m1 ? "☑ " : "☐ ") + "Manicure · $45.000", sx + 34, sy + 298);
+
+        fillRound(sx + 270, sy + 260, 236, 64, 14, m2 ? COLORS.secondary : "#fff", m2 ? COLORS.primary : COLORS.border, 2);
+        ctx.fillText((m2 ? "☑ " : "☐ ") + "Pestañas · $75.000", sx + 284, sy + 298);
+
+        // Banner de validación automática
+        if (lt > 3.2) {
+          fillRound(sx + 20, sy + 350, sw - 40, 74, 16, COLORS.successSoft, "#A7F3D0", 2);
+          ctx.fillStyle = COLORS.success; ctx.font = "700 18px 'Plus Jakarta Sans', sans-serif";
+          ctx.fillText("✓ Horario libre para Camila Rojas", sx + 38, sy + 382);
+          ctx.font = "500 15px 'Plus Jakarta Sans', sans-serif";
+          ctx.fillText("Bloque calculado internamente (120 min) · Total $120.000", sx + 38, sy + 408);
+        }
+
+        const done = lt > 4.6;
+        fillRound(sx + 20, sy + 462, sw - 40, 58, 16, done ? COLORS.success : COLORS.primary);
+        ctx.fillStyle = "#fff"; ctx.font = "800 20px 'Plus Jakarta Sans', sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(done ? "✓ Cita confirmada en equipo" : "+ Agendar cita", sx + sw / 2, sy + 498);
+
+        if (lt > 0.9 && lt < 1.6) drawTapIndicator(sx + 130, sy + 292, (lt - 0.9) / 0.7);
+        if (lt > 2.1 && lt < 2.8) drawTapIndicator(sx + 380, sy + 292, (lt - 2.1) / 0.7);
+        if (lt > 4.4 && lt < 5.1) drawTapIndicator(sx + sw / 2, sy + 490, (lt - 4.4) / 0.7);
+      } else if (t < 15.5) {
+        const lt = t - 10;
+        const k = easeOut(lt / 1.3);
+        drawBackdrop("💰 LIQUIDACIÓN AUTOMÁTICA", "Comisiones y ganancia neta al instante", "Olvídate del Excel: sabes cuánto pagar a cada especialista.");
+        const { sx, sy, sw } = drawPhoneFrame("Glam Nails Spa", "Modo Estudio", 3, 3);
+
+        fillRound(sx, sy + 10, sw, 270, 22, "#FFFFFF", COLORS.border, 2);
+        ctx.textAlign = "left"; ctx.fillStyle = COLORS.text; ctx.font = "800 22px 'Outfit', sans-serif";
+        ctx.fillText("💰 Caja del Spa (Este mes)", sx + 20, sy + 48);
+
+        const drawMini = (l, v, x, y, col) => {
+          fillRound(x, y, 236, 86, 14, COLORS.bg, COLORS.border, 1.5);
+          ctx.fillStyle = COLORS.muted; ctx.font = "600 14px 'Plus Jakarta Sans', sans-serif";
+          ctx.fillText(l, x + 14, y + 30);
+          ctx.fillStyle = col; ctx.font = "800 26px 'Outfit', sans-serif";
+          ctx.fillText(v, x + 14, y + 66);
+        };
+        drawMini("Facturado", "$" + Math.round(4800000 * k).toLocaleString("es-CO"), sx + 20, sy + 72, COLORS.text);
+        drawMini("Ganancia Neta", "$" + Math.round(2520000 * k).toLocaleString("es-CO"), sx + 270, sy + 72, COLORS.success);
+        drawMini("Comisiones a pagar", "$" + Math.round(2280000 * k).toLocaleString("es-CO"), sx + 20, sy + 172, COLORS.warning);
+        drawMini("Citas completadas", String(Math.round(78 * k)), sx + 270, sy + 172, COLORS.primary);
+
+        // Liquidación por especialista
+        fillRound(sx, sy + 300, sw, 270, 22, "#FFFFFF", COLORS.border, 2);
+        ctx.fillStyle = COLORS.text; ctx.font = "800 22px 'Outfit', sans-serif";
+        ctx.fillText("💅 Liquidación por especialista", sx + 20, sy + 340);
+
+        const team = [
+          { n: "Camila Rojas (42 citas)", f: "$2.600.000", c: "$1.300.000" },
+          { n: "Valentina Díaz (36 citas)", f: "$2.200.000", c: "$980.000" }
+        ];
+        team.forEach((m, i) => {
+          const cy = sy + 362 + i * 96;
+          fillRound(sx + 18, cy, sw - 36, 82, 14, COLORS.bg, COLORS.border, 1.5);
+          ctx.fillStyle = COLORS.text; ctx.font = "700 19px 'Plus Jakarta Sans', sans-serif";
+          ctx.fillText(m.n, sx + 34, cy + 32);
+          ctx.fillStyle = COLORS.muted; ctx.font = "600 16px 'Plus Jakarta Sans', sans-serif";
+          ctx.fillText(`Facturó: ${m.f}  ·  Comisión: `, sx + 34, cy + 62);
+          ctx.fillStyle = COLORS.warning; ctx.font = "800 17px 'Plus Jakarta Sans', sans-serif";
+          ctx.fillText(m.c, sx + 348, cy + 62);
+        });
+      } else {
+        drawFinalCTA("💅 ESTUDIO / SPA DE BELLEZA", "Control total de citas, retoques y comisiones en un solo lugar.", "Activa tu Spa hoy 👆");
+      }
+    }
+
+    // =====================================================
+    // VIDEO 3: EXPERIENCIA CLIENTE
+    // =====================================================
+    function renderCliente(t) {
+      if (t < 4) {
+        drawBackdrop("✨ EXPERIENCIA DEL CLIENTE", "Así se siente atenderse con un negocio en NailsFlow", "Puntualidad, confirmación clara y seguimiento que enamora.");
+        const { sx, sy, sw } = drawPhoneFrame("WhatsApp", "Confirmación", 0, 0);
+        const p = easeOut(t / 1.0);
+        ctx.save(); ctx.globalAlpha = p;
+        fillRound(sx, sy + 40, sw, 450, 24, COLORS.waBg, "#D1D5DB", 2);
+        fillRound(sx, sy + 40, sw, 64, 24, COLORS.waHeader);
+        ctx.fillStyle = "#fff"; ctx.font = "700 21px 'Plus Jakarta Sans', sans-serif"; ctx.textAlign = "left";
+        ctx.fillText("💅 NailsFlow Studio", sx + 22, sy + 80);
+
+        // Burbuja confirmación
+        fillRound(sx + 20, sy + 130, sw - 60, 165, 18, COLORS.waIn);
+        ctx.fillStyle = COLORS.text; ctx.font = "500 20px 'Plus Jakarta Sans', sans-serif";
+        wrapText("Hola Laura ✨ Te confirmamos tu cita el 15/12 a las 10:15 AM para: Manicure + Cejas. ¡Te esperamos!", sx + 38, sy + 168, sw - 96, 30, "left");
+        ctx.fillStyle = COLORS.muted; ctx.font = "500 14px 'Plus Jakarta Sans', sans-serif"; ctx.textAlign = "right";
+        ctx.fillText("09:02 AM ✓✓", sx + sw - 54, sy + 280);
+
+        if (t > 2.0) {
+          fillRound(sx + 150, sy + 320, sw - 170, 74, 18, COLORS.waOut);
+          ctx.fillStyle = COLORS.text; ctx.font = "600 20px 'Plus Jakarta Sans', sans-serif"; ctx.textAlign = "left";
+          ctx.fillText("¡Súper! Ahí estaré puntual 😍", sx + 172, sy + 365);
+        }
+        ctx.restore();
+      } else if (t < 9.5) {
+        const lt = t - 4;
+        drawBackdrop("✨ 18 DÍAS DESPUÉS...", "Nunca más olvidas tu retoque a tiempo", "Tu especialista te recuerda justo cuando tus uñas lo necesitan.");
+        const { sx, sy, sw } = drawPhoneFrame("WhatsApp", "Recordatorio", 1, 0);
+
+        fillRound(sx, sy + 30, sw, 480, 24, COLORS.waBg, "#D1D5DB", 2);
+        fillRound(sx, sy + 30, sw, 64, 24, COLORS.waHeader);
+        ctx.fillStyle = "#fff"; ctx.font = "700 21px 'Plus Jakarta Sans', sans-serif"; ctx.textAlign = "left";
+        ctx.fillText("💅 NailsFlow Studio", sx + 22, sy + 70);
+
+        fillRound(sx + 20, sy + 120, sw - 60, 165, 18, COLORS.waIn);
+        ctx.fillStyle = COLORS.text; ctx.font = "500 20px 'Plus Jakarta Sans', sans-serif";
+        wrapText("Hola Laura ✨ Ya pasaron 18 días desde tu última visita. ¿Agendamos tu retoque esta semana para que sigan divinas? 💅", sx + 38, sy + 158, sw - 96, 30, "left");
+
+        if (lt > 1.8) {
+          const p = easeOut((lt - 1.8) / 0.5);
+          ctx.save(); ctx.globalAlpha = p;
+          fillRound(sx + 70, sy + 315, sw - 90, 115, 18, COLORS.waOut);
+          ctx.fillStyle = COLORS.text; ctx.font = "600 20px 'Plus Jakarta Sans', sans-serif";
+          wrapText("¡Mil gracias por acordarte! 🙌 ¿Tienes espacio el jueves a las 10:15 AM?", sx + 92, sy + 356, sw - 130, 30, "left");
+          ctx.restore();
+        }
+      } else if (t < 15.5) {
+        const lt = t - 9.5;
+        drawBackdrop("✨ ATENCIÓN PERSONALIZADA", "Lo que tus clientes aman de ti", "Cada visita se siente profesional, rápida y sin esperas.");
+        const { sx, sy, sw } = drawPhoneFrame("NailsFlow", "Perfil Cliente", 2, 0);
+
+        const cards = [
+          { ico: "⏱️", t: "Cero esperas", d: "Tu cita tiene la duración exacta para tus servicios." },
+          { ico: "💅", t: "Tus gustos guardados", d: "Color favorito, forma de lima y cuidados especiales." },
+          { ico: "📍", t: "Domicilio sin enredos", d: "Dirección guardada desde la primera cita." },
+          { ico: "💬", t: "Confirmación inmediata", d: "Todo claro por WhatsApp en un solo toque." }
+        ];
+        cards.forEach((c, i) => {
+          const p = easeOut((lt - i * 0.6) / 0.6);
+          if (p <= 0) return;
+          ctx.save(); ctx.globalAlpha = p;
+          const cy = sy + 20 + i * 136;
+          fillRound(sx, cy, sw, 118, 20, "#FFFFFF", COLORS.border, 2);
+          fillRound(sx + 18, cy + 26, 64, 64, 18, COLORS.secondary);
+          ctx.font = "32px sans-serif"; ctx.textAlign = "center";
+          ctx.fillText(c.ico, sx + 50, cy + 70);
+          ctx.textAlign = "left";
+          ctx.fillStyle = COLORS.text; ctx.font = "800 22px 'Outfit', sans-serif";
+          ctx.fillText(c.t, sx + 100, cy + 52);
+          ctx.fillStyle = COLORS.muted; ctx.font = "500 17px 'Plus Jakarta Sans', sans-serif";
+          wrapText(c.d, sx + 100, cy + 80, sw - 118, 22, "left");
+          ctx.restore();
+        });
+      } else {
+        drawFinalCTA("✨ EXPERIENCIA CLIENTE", "Eleva el servicio de tu negocio y haz que siempre vuelvan.", "Activa NailsFlow hoy 👆");
+      }
+    }
+
+    function drawFrame(mode, t) {
+      if (mode === "independiente") renderIndependiente(t);
+      else if (mode === "spa") renderSpa(t);
+      else renderCliente(t);
+    }
+
+    // Disparar sonidos en cambios de escena
+    function checkCues(mode, t) {
+      const cues = mode === "cliente"
+        ? [0.1, 2.0, 4.1, 5.8, 9.6, 15.6]
+        : [0.1, 5.2, 6.4, 8.6, 10.1, 14.6, 17.6];
+      const idx = cues.findIndex((c, i) => t >= c && (i === cues.length - 1 || t < cues[i + 1]));
+      if (idx !== -1 && idx !== lastCueIndex) {
+        lastCueIndex = idx;
+        const freqs = [523, 659, 784, 880, 659, 784, 1046];
+        playChime(freqs[idx % freqs.length], 0.14);
+      }
+    }
+
+    function setButtonsDisabled(disabled) {
+      document.getElementById("btnRecord").disabled = disabled;
+      document.getElementById("btnPreview").disabled = disabled;
+      document.getElementById("btnRecordAll").disabled = disabled;
+    }
+
+    async function runVideo(mode, shouldRecord) {
+      await document.fonts.ready;
+      initAudio();
+      isRunning = true;
+      lastCueIndex = -1;
+      setButtonsDisabled(true);
+
+      const duration = DURATIONS[mode];
+      const statusText = document.getElementById("statusText");
+      const barFill = document.getElementById("barFill");
+      let recorder = null;
+      let chunks = [];
+
+      if (shouldRecord) {
+        const videoStream = canvas.captureStream(30);
+        const combined = new MediaStream([
+          ...videoStream.getVideoTracks(),
+          ...audioDest.stream.getAudioTracks()
+        ]);
+        const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9,opus")
+          ? "video/webm;codecs=vp9,opus"
+          : MediaRecorder.isTypeSupported("video/webm;codecs=vp8,opus")
+            ? "video/webm;codecs=vp8,opus"
+            : "video/webm";
+        recorder = new MediaRecorder(combined, { mimeType: mime, videoBitsPerSecond: 4500000 });
+        recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+        recorder.start();
+        statusText.textContent = `🔴 Grabando video "${mode}" automáticamente... no cierres esta pestaña.`;
+      } else {
+        statusText.textContent = `▶ Reproduciendo preview de "${mode}"...`;
+      }
+
+      return new Promise(resolve => {
+        const start = performance.now();
+        function step(now) {
+          const t = (now - start) / 1000;
+          const pct = Math.min(100, (t / duration) * 100);
+          barFill.style.width = pct.toFixed(1) + "%";
+
+          if (t < duration) {
+            drawFrame(mode, t);
+            checkCues(mode, t);
+            requestAnimationFrame(step);
+          } else {
+            drawFrame(mode, duration - 0.01);
+            if (shouldRecord && recorder) {
+              recorder.onstop = () => {
+                const blob = new Blob(chunks, { type: "video/webm" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `nailsflow-${mode}.webm`;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(url), 4000);
+                statusText.textContent = `✓ Descargado: nailsflow-${mode}.webm`;
+                isRunning = false;
+                setButtonsDisabled(false);
+                resolve();
+              };
+              recorder.stop();
+            } else {
+              statusText.textContent = `✓ Preview finalizado.`;
+              isRunning = false;
+              setButtonsDisabled(false);
+              resolve();
+            }
+          }
+        }
+        requestAnimationFrame(step);
+      });
+    }
+
+    document.getElementById("btnRecord").addEventListener("click", () => runVideo(currentMode, true));
+    document.getElementById("btnPreview").addEventListener("click", () => runVideo(currentMode, false));
+    document.getElementById("btnRecordAll").addEventListener("click", async () => {
+      for (const m of ["independiente", "spa", "cliente"]) {
+        document.querySelectorAll(".mode-card").forEach(b => b.classList.toggle("active", b.dataset.mode === m));
+        currentMode = m;
+        await runVideo(m, true);
+        await new Promise(r => setTimeout(r, 800));
+      }
+      document.getElementById("statusText").textContent = "🎉 ¡Listo! Los 3 videos se grabaron y descargaron automáticamente.";
+    });
+
+    // Dibujar primer fotograma al abrir
+    document.fonts.ready.then(() => drawFrame(currentMode, 0.1));
+  </script>
+</body>
+</html>
