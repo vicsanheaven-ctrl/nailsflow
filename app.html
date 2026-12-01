@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NailsFlow — App</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --primary: #C85A7C;
+      --primary-dark: #A94565;
+      --secondary: #F7E8EE;
+      --bg: #FDFBFA;
+      --surface: #FFFFFF;
+      --text: #231F20;
+      --muted: #6E6568;
+      --success: #1F9D6B;
+      --warning: #D97706;
+      --danger: #DC2626;
+      --border: #EFE2E7;
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3 { font-family: 'Outfit', sans-serif; }
+
+    /* Topbar */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(253,251,250,0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .biz-title { font-size: 1.15rem; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .biz-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--primary); }
+    .mode-pill {
+      font-size: 0.72rem; font-weight: 700;
+      background: var(--secondary); color: var(--primary-dark);
+      padding: 5px 10px; border-radius: 999px;
+    }
+
+    .container { max-width: 720px; margin: 0 auto; padding: 16px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Cards & Forms */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 6px 18px rgba(200,90,124,0.05);
+    }
+    .card-title { font-size: 1rem; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .kpi-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px;
+    }
+    .kpi-card small { display: block; color: var(--muted); font-size: 0.76rem; margin-bottom: 4px; }
+    .kpi-card strong { font-family: 'Outfit', sans-serif; font-size: 1.25rem; }
+    .kpi-green { color: var(--success); }
+    .kpi-primary { color: var(--primary); }
+
+    label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; margin-top: 10px; }
+    input, select, textarea {
+      width: 100%; padding: 11px 12px;
+      border: 1.5px solid var(--border); border-radius: 12px;
+      font-family: inherit; font-size: 0.92rem; background: #fff; color: var(--text);
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 11px 16px; border-radius: 12px; border: none;
+      font-family: inherit; font-weight: 700; font-size: 0.88rem; cursor: pointer;
+      text-decoration: none; transition: 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; margin-top: 14px; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-wa { background: #E8F7F0; color: var(--success); padding: 8px 12px; font-size: 0.8rem; }
+    .btn-soft { background: var(--secondary); color: var(--primary-dark); padding: 8px 12px; font-size: 0.8rem; }
+    .btn-danger { background: #FEE2E2; color: var(--danger); padding: 6px 10px; font-size: 0.76rem; }
+
+    /* List Items */
+    .item {
+      border: 1px solid var(--border); border-radius: 14px;
+      padding: 13px; margin-bottom: 10px; background: #fff;
+    }
+    .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .item-time {
+      font-family: 'Outfit', sans-serif; font-weight: 700;
+      color: var(--primary); font-size: 0.92rem;
+    }
+    .item-meta { font-size: 0.82rem; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+    .item-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
+
+    .status-select {
+      width: auto; padding: 6px 10px; font-size: 0.78rem; font-weight: 700;
+      border-radius: 10px; background: var(--bg);
+    }
+
+    .radar-card {
+      background: #FFFBEB; border: 1px solid #FDE68A;
+      border-radius: 14px; padding: 14px; margin-bottom: 10px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .radar-badge {
+      background: var(--warning); color: #fff; font-size: 0.7rem;
+      padding: 2px 7px; border-radius: 999px; font-weight: 700;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+      background: #fff; border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      padding: 6px 4px 10px;
+    }
+    .nav-btn {
+      background: none; border: none; font-family: inherit;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      font-size: 0.68rem; font-weight: 600; color: var(--muted); cursor: pointer; position: relative;
+    }
+    .nav-btn span.ico { font-size: 1.25rem; }
+    .nav-btn.active { color: var(--primary); }
+    .nav-dot {
+      position: absolute; top: 0; right: 18%;
+      background: var(--warning); color: #fff; font-size: 0.62rem;
+      font-weight: 800; min-width: 16px; height: 16px; border-radius: 999px;
+      display: none; place-items: center; padding: 0 4px;
+    }
+
+    .toast {
+      position: fixed; top: 76px; left: 50%; transform: translateX(-50%);
+      background: var(--text); color: #fff; padding: 10px 18px;
+      border-radius: 999px; font-size: 0.84rem; font-weight: 600;
+      z-index: 100; display: none; box-shadow: 0 10px 24px rgba(0,0,0,0.2);
+    }
+    .empty { text-align: center; padding: 26px 12px; color: var(--muted); font-size: 0.9rem; }
+    .hidden { display: none !important; }
+    .alert-box {
+      background: #FEE2E2; color: #991B1B; border: 1px solid #FECACA;
+      padding: 14px; border-radius: 14px; font-size: 0.86rem; margin-bottom: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="biz-title">
+      <span class="biz-dot"></span>
+      <span id="headerBizName">NailsFlow</span>
+    </div>
+    <span id="headerModePill" class="mode-pill">Independiente</span>
+  </header>
+
+  <div id="toast" class="toast"></div>
+
+  <main class="container">
+    <div id="configWarning" class="alert-box hidden">
+      ⚠️ <strong>Falta conectar tu llave de Supabase:</strong> abre <code>app.html</code> en GitHub y pega tu <code>SUPABASE_ANON_KEY</code> para guardar datos en la nube.
+    </div>
+
+    <!-- TAB 1: AGENDA -->
+    <section id="tab-agenda" class="tab-panel active">
+      <div class="card">
+        <div class="card-title">
+          <span>🗓️ Nueva cita</span>
+          <input type="date" id="agendaFechaFiltro" style="width:auto;padding:6px 10px;font-size:0.82rem;" />
+        </div>
+        <form id="formCita">
+          <div class="grid-2">
+            <div>
+              <label>Clienta</label>
+              <select id="citaClienta" required></select>
+            </div>
+            <div>
+              <label>Servicio</label>
+              <select id="citaServicio" required></select>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label>Hora inicio</label>
+              <input type="time" id="citaHoraInicio" value="10:00" required />
+            </div>
+            <div>
+              <label>Hora fin (automática)</label>
+              <input type="time" id="citaHoraFin" readonly style="background:var(--bg);" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label>Precio servicio (COP)</label>
+              <input type="number" id="citaPrecio" min="0" step="1000" required />
+            </div>
+            <div id="wrapDomicilio">
+              <label>Domicilio (COP)</label>
+              <input type="number" id="citaDomicilio" min="0" step="1000" value="0" />
+            </div>
+            <div id="wrapManicurista" class="hidden">
+              <label>Manicurista</label>
+              <select id="citaManicurista"></select>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">+ Agendar cita</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Citas del día</span>
+          <span id="citasCount" style="font-size:0.82rem;color:var(--muted);">0 citas</span>
+        </div>
+        <div id="listaCitas"><div class="empty">Cargando agenda...</div></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: RADAR RETOQUES -->
+    <section id="tab-radar" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>🔔 Radar de Retoques (15 a 21+ días)</span>
+        </div>
+        <p style="font-size:0.84rem;color:var(--muted);margin-bottom:14px;">
+          Clientas cuya última visita completada fue hace 15 días o más y aún no tienen nueva cita. Toca <strong>WhatsApp</strong> para invitarlas al mantenimiento.
+        </p>
+        <div id="listaRadar"><div class="empty">Calculando radar...</div></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CLIENTAS -->
+    <section id="tab-clientas" class="tab-panel">
+      <div class="card">
+        <div class="card-title"><span>👩🏻 Nueva clienta</span></div>
+        <form id="formClienta">
+          <div class="grid-2">
+            <div>
+              <label>Nombre completo</label>
+              <input type="text" id="cliNombre" placeholder="Ej. Laura Gómez" required />
+            </div>
+            <div>
+              <label>WhatsApp (con 57)</label>
+              <input type="tel" id="cliWhatsapp" placeholder="573001234567" required />
+            </div>
+          </div>
+          <label>Dirección / Barrio (para domicilio)</label>
+          <input type="text" id="cliDireccion" placeholder="Ej. Cedritos, Calle 140 #12-30" />
+          <label>Técnica / Color favorito</label>
+          <input type="text" id="cliFav" placeholder="Ej. Semipermanente · Francés lechoso" />
+          <label>Notas / Observaciones</label>
+          <input type="text" id="cliNotas" placeholder="Ej. Prefiere lima almendra, sensible al torno" />
+          <button type="submit" class="btn btn-primary">Guardar clienta</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Directorio de clientas</span></div>
+        <div id="listaClientas"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: CAJA Y COMISIONES -->
+    <section id="tab-caja" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>💰 Resumen de caja</span>
+          <select id="cajaPeriodo" style="width:auto;padding:6px 10px;font-size:0.82rem;">
+            <option value="hoy">Hoy</option>
+            <option value="semana">Últimos 7 días</option>
+            <option value="mes" selected>Este mes</option>
+          </select>
+        </div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div class="kpi-card">
+            <small>Total facturado</small>
+            <strong id="kpiFacturado">$0</strong>
+          </div>
+          <div class="kpi-card">
+            <small>Ganancia neta</small>
+            <strong id="kpiNeta" class="kpi-green">$0</strong>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="kpi-card" id="kpiCardDomicilio">
+            <small>Recaudado domicilios</small>
+            <strong id="kpiDomicilios" class="kpi-primary">$0</strong>
+          </div>
+          <div class="kpi-card hidden" id="kpiCardComisiones">
+            <small>Comisiones a pagar</small>
+            <strong id="kpiComisiones" style="color:var(--warning);">$0</strong>
+          </div>
+          <div class="kpi-card">
+            <small>Citas completadas</small>
+            <strong id="kpiCompletadas">0</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="card hidden" id="cardLiquidacionManicuristas">
+        <div class="card-title"><span>💅 Liquidación por manicurista</span></div>
+        <div id="listaLiquidacion"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: CONFIGURACIÓN -->
+    <section id="tab-config" class="tab-panel">
+      <div class="card">
+        <div class="card-title"><span>⚙️ Datos del negocio</span></div>
+        <form id="formNegocio">
+          <label>Nombre de tu negocio (marca blanca)</label>
+          <input type="text" id="cfgNombre" required />
+          <label>Modo de trabajo</label>
+          <select id="cfgModo">
+            <option value="independiente">Independiente / A domicilio (sin comisiones)</option>
+            <option value="estudio">Estudio / Spa (con manicuristas y comisiones)</option>
+          </select>
+          <button type="submit" class="btn btn-primary">Guardar configuración</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>✨ Servicios y duraciones</span></div>
+        <form id="formServicio">
+          <label>Nombre del servicio</label>
+          <input type="text" id="srvNombre" placeholder="Ej. Press On con diseño" required />
+          <div class="grid-2">
+            <div>
+              <label>Duración (min)</label>
+              <input type="number" id="srvDuracion" value="60" min="15" step="15" required />
+            </div>
+            <div>
+              <label>Precio (COP)</label>
+              <input type="number" id="srvPrecio" value="50000" min="0" step="1000" required />
+            </div>
+          </div>
+          <div id="wrapSrvComision" class="hidden">
+            <label>% Comisión</label>
+            <input type="number" id="srvComision" value="50" min="0" max="100" />
+          </div>
+          <button type="submit" class="btn btn-primary">+ Agregar servicio</button>
+        </form>
+        <div id="listaServicios" style="margin-top:14px;"></div>
+      </div>
+
+      <div class="card hidden" id="cardManicuristas">
+        <div class="card-title"><span>💅 Equipo de manicuristas</span></div>
+        <form id="formManicurista">
+          <div class="grid-2">
+            <div>
+              <label>Nombre</label>
+              <input type="text" id="manNombre" placeholder="Ej. Camila" required />
+            </div>
+            <div>
+              <label>% Comisión base</label>
+              <input type="number" id="manComision" value="50" min="0" max="100" required />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">+ Agregar manicurista</button>
+        </form>
+        <div id="listaManicuristas" style="margin-top:14px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="agenda"><span class="ico">🗓️</span>Agenda</button>
+    <button class="nav-btn" data-tab="radar"><span class="ico">🔔</span>Retoques<span id="radarDot" class="nav-dot">0</span></button>
+    <button class="nav-btn" data-tab="clientas"><span class="ico">👩🏻</span>Clientas</button>
+    <button class="nav-btn" data-tab="caja"><span class="ico">💰</span>Caja</button>
+    <button class="nav-btn" data-tab="config"><span class="ico">⚙️</span>Ajustes</button>
+  </nav>
+
+  <script>
+    // =====================================================
+    // 1. CONEXIÓN A SUPABASE (pega tu ANON KEY aquí)
+    // =====================================================
+    const SUPABASE_URL = "https://lkvpvaybrxmznahznsln.supabase.co";
+    const SUPABASE_ANON_KEY = "PEGA_AQUI_TU_ANON_KEY";
+
+    const params = new URLSearchParams(window.location.search);
+    const NEGOCIO_SLUG = (params.get("negocio") || "demo").toLowerCase().trim();
+
+    let sb = null;
+    let state = {
+      negocio: { slug: NEGOCIO_SLUG, nombre: "NailsFlow", modo: "independiente" },
+      servicios: [],
+      manicuristas: [],
+      clientas: [],
+      citas: []
+    };
+
+    const $ = id => document.getElementById(id);
+    const fmtCOP = n => "$" + Number(n || 0).toLocaleString("es-CO");
+    const todayISO = () => {
+      const d = new Date();
+      return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    };
+
+    function toast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => t.style.display = "none", 2600);
+    }
+
+    function addMinutes(timeStr, mins) {
+      const [h, m] = timeStr.split(":").map(Number);
+      const total = h * 60 + m + Number(mins || 60);
+      const nh = String(Math.floor(total / 60) % 24).padStart(2, "0");
+      const nm = String(total % 60).padStart(2, "0");
+      return `${nh}:${nm}`;
+    }
+
+    // Navegación de pestañas
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        $("tab-" + btn.dataset.tab).classList.add("active");
+        if (btn.dataset.tab === "caja") renderCaja();
+      });
+    });
+
+    async function init() {
+      $("agendaFechaFiltro").value = todayISO();
+
+      if (!SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.includes("PEGA_AQUI")) {
+        $("configWarning").classList.remove("hidden");
+        return;
+      }
+
+      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      await loadAll();
+    }
+
+    async function loadAll() {
+      // Cargar o crear negocio si entra con un slug nuevo
+      let { data: neg } = await sb.from("nf_negocios").select("*").eq("slug", NEGOCIO_SLUG).maybeSingle();
+      if (!neg) {
+        const nombreAuto = NEGOCIO_SLUG === "demo" ? "NailsFlow Demo Studio" : NEGOCIO_SLUG.replace(/-/g, " ").toUpperCase();
+        const { data: created } = await sb.from("nf_negocios")
+          .insert({ slug: NEGOCIO_SLUG, nombre: nombreAuto, modo: "independiente" })
+          .select().single();
+        neg = created || state.negocio;
+      }
+      state.negocio = neg;
+
+      const [srvRes, manRes, cliRes, citRes] = await Promise.all([
+        sb.from("nf_servicios").select("*").eq("negocio_slug", NEGOCIO_SLUG).eq("activo", true).order("nombre"),
+        sb.from("nf_manicuristas").select("*").eq("negocio_slug", NEGOCIO_SLUG).eq("activa", true).order("nombre"),
+        sb.from("nf_clientas").select("*").eq("negocio_slug", NEGOCIO_SLUG).order("nombre"),
+        sb.from("nf_citas").select("*").eq("negocio_slug", NEGOCIO_SLUG).order("fecha", { ascending: true }).order("hora_inicio", { ascending: true })
+      ]);
+
+      state.servicios = srvRes.data || [];
+      state.manicuristas = manRes.data || [];
+      state.clientas = cliRes.data || [];
+      state.citas = citRes.data || [];
+
+      applyModeUI();
+      renderSelects();
+      renderCitas();
+      renderRadar();
+      renderClientas();
+      renderCaja();
+      renderConfigLists();
+    }
+
+    function applyModeUI() {
+      const isEstudio = state.negocio.modo === "estudio";
+      $("headerBizName").textContent = state.negocio.nombre;
+      $("headerModePill").textContent = isEstudio ? "Modo Estudio" : "Independiente / Domicilio";
+      $("cfgNombre").value = state.negocio.nombre;
+      $("cfgModo").value = state.negocio.modo;
+
+      $("wrapManicurista").classList.toggle("hidden", !isEstudio);
+      $("wrapDomicilio").classList.toggle("hidden", isEstudio);
+      $("wrapSrvComision").classList.toggle("hidden", !isEstudio);
+      $("cardManicuristas").classList.toggle("hidden", !isEstudio);
+      $("kpiCardComisiones").classList.toggle("hidden", !isEstudio);
+      $("kpiCardDomicilio").classList.toggle("hidden", isEstudio);
+      $("cardLiquidacionManicuristas").classList.toggle("hidden", !isEstudio);
+    }
+
+    function renderSelects() {
+      $("citaClienta").innerHTML = state.clientas.length
+        ? state.clientas.map(c => `<option value="${c.id}">${c.nombre}</option>`).join("")
+        : `<option value="">Crea una clienta primero</option>`;
+
+      $("citaServicio").innerHTML = state.servicios.length
+        ? state.servicios.map(s => `<option value="${s.id}">${s.nombre} (${s.duracion_min}m · ${fmtCOP(s.precio_cop)})</option>`).join("")
+        : `<option value="">Crea un servicio en Ajustes</option>`;
+
+      $("citaManicurista").innerHTML = state.manicuristas.length
+        ? state.manicuristas.map(m => `<option value="${m.id}">${m.nombre} (${m.comision_default}%)</option>`).join("")
+        : `<option value="">Sin manicurista</option>`;
+
+      syncHoraYPrecio();
+    }
+
+    function syncHoraYPrecio() {
+      const srv = state.servicios.find(s => s.id === $("citaServicio").value);
+      if (srv) {
+        $("citaPrecio").value = srv.precio_cop;
+        $("citaHoraFin").value = addMinutes($("citaHoraInicio").value || "10:00", srv.duracion_min);
+      }
+    }
+    $("citaServicio").addEventListener("change", syncHoraYPrecio);
+    $("citaHoraInicio").addEventListener("change", syncHoraYPrecio);
+    $("agendaFechaFiltro").addEventListener("change", renderCitas);
+    $("cajaPeriodo").addEventListener("change", renderCaja);
+
+    // Agendar cita con validación de cruce
+    $("formCita").addEventListener("submit", async e => {
+      e.preventDefault();
+      if (!sb) return;
+      const fecha = $("agendaFechaFiltro").value;
+      const hIni = $("citaHoraInicio").value;
+      const hFin = $("citaHoraFin").value;
+      const isEstudio = state.negocio.modo === "estudio";
+      const manId = isEstudio ? ($("citaManicurista").value || null) : null;
+      const srv = state.servicios.find(s => s.id === $("citaServicio").value);
+      const precio = Number($("citaPrecio").value || 0);
+      const domicilio = isEstudio ? 0 : Number($("citaDomicilio").value || 0);
+
+      // Validar cruce de horarios
+      const cruce = state.citas.find(c =>
+        c.fecha === fecha &&
+        c.estado !== "Cancelada" &&
+        c.estado !== "No asistió" &&
+        (!isEstudio || c.manicurista_id === manId) &&
+        (hIni < c.hora_fin.slice(0,5) && hFin > c.hora_inicio.slice(0,5))
+      );
+      if (cruce) {
+        toast("⚠️ Ya existe una cita en ese horario");
+        return;
+      }
+
+      let comision = 0;
+      if (isEstudio) {
+        const man = state.manicuristas.find(m => m.id === manId);
+        const pct = srv?.porcentaje_comision || man?.comision_default || 0;
+        comision = Math.round(precio * (Number(pct) / 100));
+      }
+
+      const { error } = await sb.from("nf_citas").insert({
+        negocio_slug: NEGOCIO_SLUG,
+        fecha, hora_inicio: hIni, hora_fin: hFin,
+        clienta_id: $("citaClienta").value || null,
+        servicio_id: $("citaServicio").value || null,
+        manicurista_id: manId,
+        precio, valor_domicilio: domicilio, comision_valor: comision,
+        estado: "Agendada"
+      });
+
+      if (error) { toast("Error al agendar"); return; }
+      toast("✓ Cita agendada");
+      await loadAll();
+    });
+
+    function renderCitas() {
+      const fecha = $("agendaFechaFiltro").value;
+      const delDia = state.citas.filter(c => c.fecha === fecha);
+      $("citasCount").textContent = `${delDia.length} cita${delDia.length === 1 ? "" : "s"}`;
+
+      if (!delDia.length) {
+        $("listaCitas").innerHTML = `<div class="empty">No hay citas para esta fecha.</div>`;
+        return;
+      }
+
+      const isEstudio = state.negocio.modo === "estudio";
+      $("listaCitas").innerHTML = delDia.map(c => {
+        const cli = state.clientas.find(x => x.id === c.clienta_id);
+        const srv = state.servicios.find(x => x.id === c.servicio_id);
+        const man = state.manicuristas.find(x => x.id === c.manicurista_id);
+        const total = Number(c.precio) + Number(c.valor_domicilio || 0);
+
+        const waMsg = encodeURIComponent(
+          `Hola ${cli?.nombre || ""} 💅 Te confirmamos tu cita en ${state.negocio.nombre} el ${c.fecha} a las ${c.hora_inicio.slice(0,5)} para ${srv?.nombre || "tu servicio"}. ¡Te esperamos!`
+        );
+        const waTel = (cli?.whatsapp || "").replace(/\D/g, "");
+
+        return `
+          <div class="item">
+            <div class="item-top">
+              <div>
+                <div class="item-time">${c.hora_inicio.slice(0,5)} – ${c.hora_fin.slice(0,5)} · ${cli?.nombre || "Clienta"}</div>
+                <div class="item-meta">
+                  ${srv?.nombre || "Servicio"} · <strong>${fmtCOP(total)}</strong>
+                  ${c.valor_domicilio > 0 ? ` (inc. domicilio ${fmtCOP(c.valor_domicilio)})` : ""}
+                  ${isEstudio && man ? `<br>💅 ${man.nombre} · Comisión: ${fmtCOP(c.comision_valor)}` : ""}
+                  ${!isEstudio && cli?.direccion_barrio ? `<br>📍 ${cli.direccion_barrio}` : ""}
+                </div>
+              </div>
+              <button class="btn btn-danger" onclick="eliminarCita('${c.id}')">✕</button>
+            </div>
+            <div class="item-actions">
+              <select class="status-select" onchange="cambiarEstadoCita('${c.id}', '${c.clienta_id || ""}', '${c.fecha}', this.value)">
+                ${["Agendada","Confirmada","Completada","No asistió","Cancelada"].map(st =>
+                  `<option value="${st}" ${c.estado === st ? "selected" : ""}>${st}</option>`
+                ).join("")}
+              </select>
+              ${waTel ? `<a class="btn btn-wa" href="https://wa.me/${waTel}?text=${waMsg}" target="_blank">💬 Confirmar WhatsApp</a>` : ""}
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    window.cambiarEstadoCita = async (id, clientaId, fecha, estado) => {
+      await sb.from("nf_citas").update({ estado }).eq("id", id);
+      if (estado === "Completada" && clientaId) {
+        await sb.from("nf_clientas").update({ ultima_visita: fecha }).eq("id", clientaId);
+      }
+      toast(`Estado: ${estado}`);
+      await loadAll();
+    };
+
+    window.eliminarCita = async (id) => {
+      if (!confirm("¿Eliminar esta cita?")) return;
+      await sb.from("nf_citas").delete().eq("id", id);
+      toast("Cita eliminada");
+      await loadAll();
+    };
+
+    // Radar de Retoques (15 días o más sin cita futura)
+    function renderRadar() {
+      const hoy = new Date(todayISO() + "T00:00:00");
+      const futurasIds = new Set(
+        state.citas
+          .filter(c => c.fecha >= todayISO() && (c.estado === "Agendada" || c.estado === "Confirmada"))
+          .map(c => c.clienta_id)
+      );
+
+      const alertas = state.clientas.map(cli => {
+        if (!cli.ultima_visita || futurasIds.has(cli.id)) return null;
+        const vis = new Date(cli.ultima_visita + "T00:00:00");
+        const dias = Math.floor((hoy - vis) / 86400000);
+        return dias >= 15 ? { ...cli, dias } : null;
+      }).filter(Boolean).sort((a,b) => b.dias - a.dias);
+
+      const dot = $("radarDot");
+      if (alertas.length) {
+        dot.style.display = "grid";
+        dot.textContent = alertas.length;
+      } else {
+        dot.style.display = "none";
+      }
+
+      if (!alertas.length) {
+        $("listaRadar").innerHTML = `<div class="empty">✨ Todas tus clientas están al día o ya tienen cita agendada.</div>`;
+        return;
+      }
+
+      $("listaRadar").innerHTML = alertas.map(cli => {
+        const waTel = (cli.whatsapp || "").replace(/\D/g, "");
+        const msg = encodeURIComponent(
+          `Hola ${cli.nombre} ✨ Ya pasaron ${cli.dias} días desde tu última visita en ${state.negocio.nombre}. ¿Agendamos tu retoque esta semana para que tus uñas sigan divinas? 💅`
+        );
+        return `
+          <div class="radar-card">
+            <div>
+              <strong>${cli.nombre}</strong> <span class="radar-badge">${cli.dias} días</span>
+              <div class="item-meta">Última visita: ${cli.ultima_visita}${cli.tecnica_color_fav ? " · " + cli.tecnica_color_fav : ""}</div>
+            </div>
+            <a class="btn btn-wa" href="https://wa.me/${waTel}?text=${msg}" target="_blank">💬 Escribir</a>
+          </div>`;
+      }).join("");
+    }
+
+    // Clientas
+    $("formClienta").addEventListener("submit", async e => {
+      e.preventDefault();
+      if (!sb) return;
+      const { error } = await sb.from("nf_clientas").insert({
+        negocio_slug: NEGOCIO_SLUG,
+        nombre: $("cliNombre").value.trim(),
+        whatsapp: $("cliWhatsapp").value.trim(),
+        direccion_barrio: $("cliDireccion").value.trim(),
+        tecnica_color_fav: $("cliFav").value.trim(),
+        notas: $("cliNotas").value.trim()
+      });
+      if (error) { toast("Error al guardar clienta"); return; }
+      e.target.reset();
+      toast("✓ Clienta guardada");
+      await loadAll();
+    });
+
+    function renderClientas() {
+      if (!state.clientas.length) {
+        $("listaClientas").innerHTML = `<div class="empty">Aún no tienes clientas registradas.</div>`;
+        return;
+      }
+      $("listaClientas").innerHTML = state.clientas.map(c => `
+        <div class="item">
+          <div class="item-top">
+            <div>
+              <strong>${c.nombre}</strong>
+              <div class="item-meta">
+                📱 ${c.whatsapp} ${c.ultima_visita ? `· Última visita: ${c.ultima_visita}` : ""}
+                ${c.direccion_barrio ? `<br>📍 ${c.direccion_barrio}` : ""}
+                ${c.tecnica_color_fav ? `<br>💅 ${c.tecnica_color_fav}` : ""}
+                ${c.notas ? `<br>📝 ${c.notas}` : ""}
+              </div>
+            </div>
+            <a class="btn btn-wa" href="https://wa.me/${(c.whatsapp||"").replace(/\D/g,"")}" target="_blank">WhatsApp</a>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // Caja y Comisiones
+    function renderCaja() {
+      const periodo = $("cajaPeriodo").value;
+      const hoy = todayISO();
+      const dHoy = new Date(hoy + "T00:00:00");
+      const hace7 = new Date(dHoy - 6 * 86400000).toISOString().slice(0, 10);
+      const mesPrefijo = hoy.slice(0, 7);
+
+      const completadas = state.citas.filter(c => {
+        if (c.estado !== "Completada") return false;
+        if (periodo === "hoy") return c.fecha === hoy;
+        if (periodo === "semana") return c.fecha >= hace7 && c.fecha <= hoy;
+        return c.fecha.startsWith(mesPrefijo);
+      });
+
+      const facturado = completadas.reduce((acc, c) => acc + Number(c.precio) + Number(c.valor_domicilio || 0), 0);
+      const domicilios = completadas.reduce((acc, c) => acc + Number(c.valor_domicilio || 0), 0);
+      const comisiones = state.negocio.modo === "estudio"
+        ? completadas.reduce((acc, c) => acc + Number(c.comision_valor || 0), 0)
+        : 0;
+
+      $("kpiFacturado").textContent = fmtCOP(facturado);
+      $("kpiDomicilios").textContent = fmtCOP(domicilios);
+      $("kpiComisiones").textContent = fmtCOP(comisiones);
+      $("kpiNeta").textContent = fmtCOP(facturado - comisiones);
+      $("kpiCompletadas").textContent = completadas.length;
+
+      if (state.negocio.modo === "estudio") {
+        const porMan = {};
+        completadas.forEach(c => {
+          const m = state.manicuristas.find(x => x.id === c.manicurista_id);
+          const nombre = m ? m.nombre : "Sin asignar";
+          if (!porMan[nombre]) porMan[nombre] = { citas: 0, comision: 0, total: 0 };
+          porMan[nombre].citas++;
+          porMan[nombre].total += Number(c.precio);
+          porMan[nombre].comision += Number(c.comision_valor || 0);
+        });
+        const entries = Object.entries(porMan);
+        $("listaLiquidacion").innerHTML = entries.length
+          ? entries.map(([nom, d]) => `
+              <div class="item">
+                <strong>${nom}</strong> (${d.citas} citas)
+                <div class="item-meta">Facturado: ${fmtCOP(d.total)} · <strong>Comisión a pagar: ${fmtCOP(d.comision)}</strong></div>
+              </div>`).join("")
+          : `<div class="empty">No hay citas completadas en este periodo.</div>`;
+      }
+    }
+
+    // Configuración: Negocio, Servicios y Manicuristas
+    $("formNegocio").addEventListener("submit", async e => {
+      e.preventDefault();
+      if (!sb) return;
+      await sb.from("nf_negocios").update({
+        nombre: $("cfgNombre").value.trim(),
+        modo: $("cfgModo").value
+      }).eq("slug", NEGOCIO_SLUG);
+      toast("✓ Configuración actualizada");
+      await loadAll();
+    });
+
+    $("formServicio").addEventListener("submit", async e => {
+      e.preventDefault();
+      if (!sb) return;
+      await sb.from("nf_servicios").insert({
+        negocio_slug: NEGOCIO_SLUG,
+        nombre: $("srvNombre").value.trim(),
+        duracion_min: Number($("srvDuracion").value),
+        precio_cop: Number($("srvPrecio").value),
+        porcentaje_comision: Number($("srvComision").value || 0)
+      });
+      e.target.reset();
+      toast("✓ Servicio agregado");
+      await loadAll();
+    });
+
+    $("formManicurista").addEventListener("submit", async e => {
+      e.preventDefault();
+      if (!sb) return;
+      await sb.from("nf_manicuristas").insert({
+        negocio_slug: NEGOCIO_SLUG,
+        nombre: $("manNombre").value.trim(),
+        comision_default: Number($("manComision").value || 50)
+      });
+      e.target.reset();
+      toast("✓ Manicurista agregada");
+      await loadAll();
+    });
+
+    window.eliminarServicio = async (id) => {
+      await sb.from("nf_servicios").update({ activo: false }).eq("id", id);
+      toast("Servicio eliminado");
+      await loadAll();
+    };
+
+    window.eliminarManicurista = async (id) => {
+      await sb.from("nf_manicuristas").update({ activa: false }).eq("id", id);
+      toast("Manicurista eliminada");
+      await loadAll();
+    };
+
+    function renderConfigLists() {
+      $("listaServicios").innerHTML = state.servicios.map(s => `
+        <div class="item item-top">
+          <div>
+            <strong>${s.nombre}</strong>
+            <div class="item-meta">${s.duracion_min} min · ${fmtCOP(s.precio_cop)}${state.negocio.modo === "estudio" ? ` · ${s.porcentaje_comision}% comisión` : ""}</div>
+          </div>
+          <button class="btn btn-danger" onclick="eliminarServicio('${s.id}')">✕</button>
+        </div>
+      `).join("");
+
+      $("listaManicuristas").innerHTML = state.manicuristas.map(m => `
+        <div class="item item-top">
+          <div>
+            <strong>${m.nombre}</strong>
+            <div class="item-meta">Comisión base: ${m.comision_default}%</div>
+          </div>
+          <button class="btn btn-danger" onclick="eliminarManicurista('${m.id}')">✕</button>
+        </div>
+      `).join("");
+    }
+
+    init();
+  </script>
+</body>
+</html>
