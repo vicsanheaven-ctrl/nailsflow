@@ -268,8 +268,8 @@
        ===================================================== -->
   <section id="authScreen" class="auth-screen hidden">
     <div class="auth-card">
-      <div class="auth-logo">
-        <img src="./icon-512.png" alt="NailsFlow" />
+     <div class="auth-logo">
+        <img src="./icon-512.png" alt="NailsFlow" onerror="this.style.display='none'" />
         <h1>Nails<span>Flow</span></h1>
         <p>Agenda, retoques y caja en tu celular</p>
       </div>
@@ -329,17 +329,18 @@
        PANTALLA 3: WEBAPP PRINCIPAL
        ===================================================== -->
   <div id="appShell" class="hidden">
-    <header class="topbar">
-      <div class="biz-title">
-        <img src="./icon-512.png" alt="Logo" />
-        <span id="headerBizName">NailsFlow</span>
-      </div>
-      <div class="top-right">
-        <button id="btnInstallTop" class="btn-install hidden">📲 Instalar</button>
-        <span id="headerModePill" class="mode-pill">Independiente</span>
-      </div>
-    </header>
-
+    <!-- En el header superior -->
+  <header class="topbar">
+    <div class="biz-title">
+      <img src="./icon-512.png" alt="Logo" onerror="this.style.display='none'" />
+      <span id="headerBizName">NailsFlow</span>
+    </div>
+    <div class="top-right">
+      <a href="./index.html" class="mode-pill" style="text-decoration:none;">🌐 Landing</a>
+      <button id="btnInstallTop" class="btn-install hidden">📲 Instalar</button>
+      <span id="headerModePill" class="mode-pill">Independiente</span>
+    </div>
+  </header>
     <div id="trialBar" class="trial-bar hidden">
       <span id="trialBarText">⏳ Prueba gratis activa</span>
       <a id="trialBarLink" href="#planes" target="_blank">Activar plan</a>
